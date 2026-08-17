@@ -7,16 +7,18 @@ An open-source role-based permission management system for the [Pterodactyl Pane
 - **Role-based access control** - Create roles with fine-grained permissions
 - **Granular permissions** - Control access to every admin panel section (servers, nodes, users, databases, etc.)
 - **User assignment** - Assign one or more roles to non-root-admin users
-- **Navbar customization** - Sidebar only shows menu items the user has permission to access
+- **Smart sidebar** - Admin sidebar only shows menu items the user has permission to access; unauthorized sections are hidden
+- **Admin navbar button** - Users with admin roles see an admin cog icon in the user panel navbar for quick access
 - **Root admin preserved** - Root administrators retain full access by default
 - **No Wings modification needed** - Panel-only addon
-- **Easy installation** - One-command install script
+- **Clean install/uninstall** - Scripts handle backup, validation, and rollback automatically
 
 ## Requirements
 
-- Pterodactyl Panel v1.x.x
+- Pterodactyl Panel v1.15.0+
 - PHP 8.1+
-- MySQL/MariaDB or PostgreSQL
+- MySQL/MariaDB
+- Node.js & Yarn (for frontend asset compilation)
 
 ## Installation
 
@@ -32,11 +34,25 @@ bash addon/install.sh
 bash addon/install.sh /path/to/pterodactyl
 ```
 
+The installer will:
+1. Copy addon files into the panel directory
+2. Register the service provider in `config/app.php`
+3. Patch `AdminAuthenticate` middleware with permission-aware access control
+4. Patch the `User` model with the `HasAdminRoles` trait
+5. Run database migrations
+6. Clear and rebuild all caches
+
 ## Uninstallation
 
 ```bash
 bash addon/uninstall.sh /path/to/pterodactyl
 ```
+
+The uninstaller will:
+1. Restore all patched files from backups
+2. Drop addon database tables
+3. Remove addon files
+4. Clear caches
 
 ## Manual Installation
 
@@ -46,47 +62,121 @@ If you prefer to install manually:
 2. Run `php artisan migrate` to create the database tables
 3. Register `AdminPermissionsServiceProvider` in `config/app.php`
 4. Add the `HasAdminRoles` trait to `app/Models/User.php`
-5. Replace `AdminAuthenticate` middleware with the permission-aware version
-6. Add the Roles menu item to the admin sidebar
+5. Replace `app/Http/Middleware/AdminAuthenticate.php` with the permission-aware version from the addon
+6. Add `InjectSidebarMiddleware` to the HTTP kernel
 7. Run `php artisan config:cache && php artisan route:cache`
 
 ## Permissions
 
+### Dashboard
 | Permission | Description |
 |---|---|
 | `admin.dashboard.view` | View admin dashboard |
+
+### Users
+| Permission | Description |
+|---|---|
 | `admin.users.view` | View user list |
 | `admin.users.create` | Create new users |
 | `admin.users.update` | Update user details |
 | `admin.users.delete` | Delete users |
+
+### Servers
+| Permission | Description |
+|---|---|
 | `admin.servers.view` | View server list |
 | `admin.servers.create` | Create new servers |
 | `admin.servers.update` | Update server details |
 | `admin.servers.delete` | Delete servers |
-| `admin.servers.manage` | Manage server state |
+| `admin.servers.manage` | Manage server state (start/stop/restart) |
 | `admin.servers.suspend` | Suspend servers |
 | `admin.servers.reinstall` | Reinstall servers |
+| `admin.servers.transfer` | Transfer servers |
+
+### Nodes
+| Permission | Description |
+|---|---|
 | `admin.nodes.view` | View node list |
 | `admin.nodes.create` | Create new nodes |
 | `admin.nodes.update` | Update node settings |
 | `admin.nodes.delete` | Delete nodes |
 | `admin.nodes.allocations` | Manage node allocations |
+| `admin.nodes.configuration` | View node configuration |
+| `admin.nodes.system_information` | View node system information |
+
+### Databases
+| Permission | Description |
+|---|---|
 | `admin.databases.view` | View database hosts |
 | `admin.databases.create` | Create database hosts |
 | `admin.databases.update` | Update database hosts |
 | `admin.databases.delete` | Delete database hosts |
+
+### Locations
+| Permission | Description |
+|---|---|
 | `admin.locations.view` | View locations |
 | `admin.locations.create` | Create locations |
 | `admin.locations.update` | Update locations |
+
+### Nests & Eggs
+| Permission | Description |
+|---|---|
 | `admin.nests.view` | View nests |
 | `admin.nests.create` | Create nests |
 | `admin.nests.update` | Update nests |
 | `admin.nests.delete` | Delete nests |
-| `admin.nests.eggs.*` | Egg management permissions |
-| `admin.mounts.*` | Mount management permissions |
-| `admin.api.*` | Application API permissions |
-| `admin.settings.*` | Panel settings permissions |
-| `admin.roles.*` | Role management permissions |
+| `admin.nests.eggs.view` | View eggs |
+| `admin.nests.eggs.create` | Create eggs |
+| `admin.nests.eggs.update` | Update eggs |
+| `admin.nests.eggs.delete` | Delete eggs |
+| `admin.nests.eggs.import` | Import eggs |
+| `admin.nests.eggs.export` | Export eggs |
+| `admin.nests.eggs.variables` | Manage egg variables |
+| `admin.nests.eggs.scripts` | Manage egg scripts |
+
+### Mounts
+| Permission | Description |
+|---|---|
+| `admin.mounts.view` | View mounts |
+| `admin.mounts.create` | Create mounts |
+| `admin.mounts.update` | Update mounts |
+| `admin.mounts.delete` | Delete mounts |
+
+### Application API
+| Permission | Description |
+|---|---|
+| `admin.api.view` | View application API keys |
+| `admin.api.create` | Create application API keys |
+| `admin.api.delete` | Delete application API keys |
+
+### Settings
+| Permission | Description |
+|---|---|
+| `admin.settings.view` | View panel settings |
+| `admin.settings.update` | Update panel settings |
+| `admin.settings.mail` | View mail settings |
+| `admin.settings.mail.update` | Update mail settings |
+| `admin.settings.mail.test` | Send test emails |
+| `admin.settings.advanced` | View advanced settings |
+| `admin.settings.advanced.update` | Update advanced settings |
+
+### Roles
+| Permission | Description |
+|---|---|
+| `admin.roles.view` | View admin roles |
+| `admin.roles.create` | Create admin roles |
+| `admin.roles.update` | Update admin roles |
+| `admin.roles.delete` | Delete admin roles |
+| `admin.roles.assign` | Assign roles to users |
+
+## How It Works
+
+1. **AdminAuthenticate middleware** intercepts all admin routes. Root admins pass through unchanged. Non-root-admin users must have at least one role assigned, and the specific permission for the requested route is checked against their role permissions.
+
+2. **InjectSidebarMiddleware** dynamically injects the Roles link into the admin sidebar and filters sidebar items so non-root-admin users only see sections they have permission for. For users with roles accessing the user panel, an admin cog icon is injected into the navbar.
+
+3. **Route-to-permission mapping** is defined in `config/permissions.php` under the `route_permissions` key. Routes not listed in the mapping require `root_admin` (default Pterodactyl behavior).
 
 ## Usage
 
@@ -95,6 +185,7 @@ If you prefer to install manually:
 3. Create a new role with the desired permissions
 4. Assign the role to users via the **User Role Assignments** section
 5. Users with roles will only see and access the sections their permissions allow
+6. The admin sidebar automatically hides sections the user cannot access
 
 ## License
 

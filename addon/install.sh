@@ -180,31 +180,51 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class AdminAuthenticate
 {
-    /**
-     * Handle an incoming request.
-     *
-     * Allows access if the user is a root_admin OR has any admin role assigned.
-     * Specific permission checks are handled by AdminPermissionMiddleware.
-     *
-     * @throws AccessDeniedHttpException
-     */
     public function handle(Request $request, Closure $next): Response
     {
         if (!$request->user()) {
             throw new AccessDeniedHttpException();
         }
 
-        // Allow root admins (default behavior)
         if ($request->user()->root_admin) {
             return $next($request);
         }
 
-        // Allow users with admin roles
-        if ($request->user()->adminRoles()->count() > 0) {
-            return $next($request);
+        if ($request->user()->adminRoles()->count() === 0) {
+            throw new AccessDeniedHttpException();
         }
 
-        throw new AccessDeniedHttpException();
+        $permission = $this->resolvePermissionFromRoute($request);
+
+        if ($permission) {
+            $hasPermission = $request->user()->adminRoles()
+                ->whereHas('permissions', function ($query) use ($permission) {
+                    $query->where('permission', $permission);
+                })
+                ->exists();
+
+            if (!$hasPermission) {
+                throw new AccessDeniedHttpException();
+            }
+        }
+
+        return $next($request);
+    }
+
+    protected function resolvePermissionFromRoute(Request $request): ?string
+    {
+        $routeName = $request->route()?->getName();
+        if (!$routeName) {
+            return null;
+        }
+
+        $routePermissions = config('permissions.route_permissions', []);
+
+        if (isset($routePermissions[$routeName])) {
+            return $routePermissions[$routeName];
+        }
+
+        return null;
     }
 }
 PATCH

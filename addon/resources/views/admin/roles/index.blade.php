@@ -11,6 +11,12 @@
 @endsection
 
 @section('content')
+@if(session('alert'))
+<div class="alert alert-{{ session('alert')[0] }} alert-dismissible">
+    <button type="button" class="close" data-dismiss="alert">&times;</button>
+    {{ session('alert')[1] }}
+</div>
+@endif
 <div class="row">
     <div class="col-xs-12">
         <div class="box">

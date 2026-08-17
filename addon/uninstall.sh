@@ -25,9 +25,8 @@ fi
 PANEL_OWNER=$(stat -c '%U' "$PANEL_PATH/bootstrap/cache" 2>/dev/null || stat -c '%U' "$PANEL_PATH/storage" 2>/dev/null || echo "www-data")
 PANEL_GROUP=$(stat -c '%G' "$PANEL_PATH/bootstrap/cache" 2>/dev/null || stat -c '%G' "$PANEL_PATH/storage" 2>/dev/null || echo "www-data")
 
-# Run Laravel commands as the appropriate web server user (if possible) or root and fix permissions
 run_artisan() {
-    local cmd="$1"
+    local cmd=$1
     if [ "$(id -u)" -eq 0 ]; then
         if id "$PANEL_OWNER" >/dev/null 2>&1; then
             sudo -u "$PANEL_OWNER" php "$PANEL_PATH/artisan" $cmd
@@ -54,7 +53,6 @@ if [ -n "$PROVIDERS_FILE" ]; then
         rm "${PROVIDERS_FILE}.bak"
         echo -e "${GREEN}Restored original $(basename "$PROVIDERS_FILE") configuration from backup.${NC}"
     else
-        # If no backup, do string removal safely
         sed -i '/AdminPermissionsServiceProvider/d' "$PROVIDERS_FILE"
         echo -e "${YELLOW}Warning: Backup not found. Cleaned references in $(basename "$PROVIDERS_FILE") safely.${NC}"
     fi
@@ -65,7 +63,6 @@ echo ""
 
 echo -e "${YELLOW}Step 2: Restoring core files from backups...${NC}"
 
-# AdminAuthenticate middleware
 MIDDLEWARE_FILE="$PANEL_PATH/app/Http/Middleware/AdminAuthenticate.php"
 if [ -f "${MIDDLEWARE_FILE}.bak" ]; then
     cp "${MIDDLEWARE_FILE}.bak" "$MIDDLEWARE_FILE"
@@ -75,14 +72,12 @@ else
     echo -e "${YELLOW}Warning: AdminAuthenticate backup not found, skipping.${NC}"
 fi
 
-# User model
 USER_MODEL="$PANEL_PATH/app/Models/User.php"
 if [ -f "${USER_MODEL}.bak" ]; then
     cp "${USER_MODEL}.bak" "$USER_MODEL"
     rm "${USER_MODEL}.bak"
     echo -e "${GREEN}Restored original User model from backup.${NC}"
 else
-    # If no backup, try safe removal
     sed -i '/HasAdminRoles/d' "$USER_MODEL" 2>/dev/null || true
     echo -e "${YELLOW}Warning: User model backup not found. Cleaned trait references safely.${NC}"
 fi
@@ -92,16 +87,48 @@ echo -e "${YELLOW}Step 3: Clearing caches to apply configuration changes...${NC}
 run_artisan "config:clear"
 run_artisan "route:clear"
 run_artisan "view:clear"
-echo -e "${GREEN}Caches successfully cleared. Laravel is now bootstrapped with default configuration.${NC}"
+echo -e "${GREEN}Caches successfully cleared.${NC}"
 echo ""
 
 echo -e "${YELLOW}Step 4: Dropping database tables...${NC}"
-run_artisan "tinker --execute=\"
-Schema::dropIfExists('admin_user_roles');
-Schema::dropIfExists('admin_role_permissions');
-Schema::dropIfExists('admin_roles');
-echo 'Addon database tables dropped.';
-\""
+
+# Use a temporary PHP file to safely drop tables (avoids tinker quoting issues)
+DROP_SCRIPT=$(mktemp /tmp/drop_tables_XXXXXX.php)
+cat > "$DROP_SCRIPT" << 'PHP'
+<?php
+require __DIR__ . '/../pterodactyl-test/vendor/autoload.php';
+$app = require_once __DIR__ . '/../pterodactyl-test/bootstrap/app.php';
+$app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+Illuminate\Support\Facades\Schema::dropIfExists('admin_user_roles');
+Illuminate\Support\Facades\Schema::dropIfExists('admin_role_permissions');
+Illuminate\Support\Facades\Schema::dropIfExists('admin_roles');
+echo "Addon database tables dropped.\n";
+PHP
+
+# Simpler approach: use a file relative to panel path
+DROP_SCRIPT="$PANEL_PATH/bootstrap/drop_admin_tables.php"
+cat > "$DROP_SCRIPT" << 'DROPEOF'
+<?php
+require dirname(__DIR__) . '/vendor/autoload.php';
+$app = require_once dirname(__DIR__) . '/bootstrap/app.php';
+$app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+Illuminate\Support\Facades\Schema::dropIfExists('admin_user_roles');
+Illuminate\Support\Facades\Schema::dropIfExists('admin_role_permissions');
+Illuminate\Support\Facades\Schema::dropIfExists('admin_roles');
+echo "Addon database tables dropped.\n";
+DROPEOF
+
+if [ "$(id -u)" -eq 0 ]; then
+    if id "$PANEL_OWNER" >/dev/null 2>&1; then
+        sudo -u "$PANEL_OWNER" php "$DROP_SCRIPT"
+    else
+        php "$DROP_SCRIPT"
+    fi
+else
+    php "$DROP_SCRIPT"
+fi
+
+rm -f "$DROP_SCRIPT"
 echo -e "${GREEN}Database cleaned up successfully.${NC}"
 echo ""
 
@@ -132,7 +159,6 @@ run_artisan "view:cache"
 echo -e "${GREEN}Caches rebuilt.${NC}"
 echo ""
 
-# Ensure all permissions and ownerships are correct on bootstrap/cache and storage
 if [ "$(id -u)" -eq 0 ]; then
     echo -e "${YELLOW}Step 7: Re-verifying panel file ownership to $PANEL_OWNER:$PANEL_GROUP...${NC}"
     chown -R "$PANEL_OWNER:$PANEL_GROUP" "$PANEL_PATH/bootstrap/cache" "$PANEL_PATH/storage"

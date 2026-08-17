@@ -7,13 +7,9 @@ use Pterodactyl\Http\Controllers\Controller;
 use Pterodactyl\Models\AdminRole;
 use Pterodactyl\Models\AdminRolePermission;
 use Pterodactyl\Models\User;
-use Pterodactyl\Services\Alerts\Alert;
 
 class AdminRoleController extends Controller
 {
-    /**
-     * Display a listing of all admin roles.
-     */
     public function index(Request $request)
     {
         $roles = AdminRole::withCount('users', 'permissions')->get();
@@ -22,9 +18,6 @@ class AdminRoleController extends Controller
         return view('admin.roles.index', compact('roles', 'users'));
     }
 
-    /**
-     * Show the form for creating a new admin role.
-     */
     public function create()
     {
         $permissions = config('permissions.permissions', []);
@@ -32,9 +25,6 @@ class AdminRoleController extends Controller
         return view('admin.roles.create', compact('permissions'));
     }
 
-    /**
-     * Store a newly created admin role.
-     */
     public function store(Request $request)
     {
         $request->validate([
@@ -58,14 +48,9 @@ class AdminRoleController extends Controller
             }
         }
 
-        Alert::success('Role created successfully.')->flash();
-
-        return redirect()->route('admin.roles.index');
+        return redirect()->route('admin.roles.index')->with('alert', ['success', 'Role created successfully.']);
     }
 
-    /**
-     * Show the form for editing the specified admin role.
-     */
     public function edit(int $id)
     {
         $role = AdminRole::with('permissions')->findOrFail($id);
@@ -75,9 +60,6 @@ class AdminRoleController extends Controller
         return view('admin.roles.edit', compact('role', 'permissions', 'assignedPermissions'));
     }
 
-    /**
-     * Update the specified admin role.
-     */
     public function update(Request $request, int $id)
     {
         $role = AdminRole::findOrFail($id);
@@ -94,7 +76,6 @@ class AdminRoleController extends Controller
             'description' => $request->input('description'),
         ]);
 
-        // Sync permissions
         $role->permissions()->delete();
 
         if ($request->has('permissions')) {
@@ -106,35 +87,24 @@ class AdminRoleController extends Controller
             }
         }
 
-        Alert::success('Role updated successfully.')->flash();
-
-        return redirect()->route('admin.roles.index');
+        return redirect()->route('admin.roles.index')->with('alert', ['success', 'Role updated successfully.']);
     }
 
-    /**
-     * Remove the specified admin role.
-     */
     public function destroy(Request $request, int $id)
     {
         $role = AdminRole::findOrFail($id);
 
         if ($role->is_default) {
-            Alert::danger('Cannot delete the default role.')->flash();
-            return redirect()->route('admin.roles.index');
+            return redirect()->route('admin.roles.index')->with('alert', ['danger', 'Cannot delete the default role.']);
         }
 
         $role->users()->detach();
         $role->permissions()->delete();
         $role->delete();
 
-        Alert::success('Role deleted successfully.')->flash();
-
-        return redirect()->route('admin.roles.index');
+        return redirect()->route('admin.roles.index')->with('alert', ['success', 'Role deleted successfully.']);
     }
 
-    /**
-     * Assign a role to a user.
-     */
     public function assignRole(Request $request)
     {
         $request->validate([
@@ -145,28 +115,19 @@ class AdminRoleController extends Controller
         $user = User::findOrFail($request->input('user_id'));
         $role = AdminRole::findOrFail($request->input('role_id'));
 
-        // Don't assign roles to root admins (they already have full access)
         if ($user->root_admin) {
-            Alert::danger('This user is a root administrator and does not need additional roles.')->flash();
-            return redirect()->route('admin.roles.index');
+            return redirect()->route('admin.roles.index')->with('alert', ['danger', 'This user is a root administrator and does not need additional roles.']);
         }
 
-        // Check if already assigned
         if ($user->adminRoles()->where('admin_role_id', $role->id)->exists()) {
-            Alert::warning('This user already has this role assigned.')->flash();
-            return redirect()->route('admin.roles.index');
+            return redirect()->route('admin.roles.index')->with('alert', ['warning', 'This user already has this role assigned.']);
         }
 
         $user->adminRoles()->attach($role->id);
 
-        Alert::success("Role \"{$role->name}\" assigned to {$user->username} successfully.")->flash();
-
-        return redirect()->route('admin.roles.index');
+        return redirect()->route('admin.roles.index')->with('alert', ['success', "Role \"{$role->name}\" assigned to {$user->username} successfully."]);
     }
 
-    /**
-     * Remove a role from a user.
-     */
     public function removeRole(Request $request)
     {
         $request->validate([
@@ -179,14 +140,9 @@ class AdminRoleController extends Controller
 
         $user->adminRoles()->detach($role->id);
 
-        Alert::success("Role \"{$role->name}\" removed from {$user->username} successfully.")->flash();
-
-        return redirect()->route('admin.roles.index');
+        return redirect()->route('admin.roles.index')->with('alert', ['success', "Role \"{$role->name}\" removed from {$user->username} successfully."]);
     }
 
-    /**
-     * Get permissions for a specific role (AJAX endpoint).
-     */
     public function getPermissions(int $id)
     {
         $role = AdminRole::with('permissions')->findOrFail($id);

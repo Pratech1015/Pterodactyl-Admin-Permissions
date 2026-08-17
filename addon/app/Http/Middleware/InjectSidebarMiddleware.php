@@ -8,57 +8,163 @@ use Symfony\Component\HttpFoundation\Response;
 
 class InjectSidebarMiddleware
 {
-    /**
-     * Handle an incoming request.
-     *
-     * Dynamically injects the "Roles" sidebar item into the admin panel layout HTML response
-     * without modifying the core blade view files.
-     */
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
 
-        // Only inject for safe, successful, HTML-based admin page GET requests
-        if ($request->isMethod('GET')
-            && str_starts_with($request->getPathInfo(), '/admin')
-            && $response->headers->get('content-type')
-            && str_contains($response->headers->get('content-type'), 'text/html')
-        ) {
-            $user = $request->user();
-            if ($user && ($user->root_admin || $user->hasAdminPermission('admin.roles.view'))) {
-                $content = $response->getContent();
+        $user = $request->user();
+        if (!$user) {
+            return $response;
+        }
 
-                $rolesActive = str_starts_with($request->route()->getName(), 'admin.roles') ? 'active' : '';
+        $hasAdminAccess = $user->root_admin || $user->adminRoles()->count() > 0;
 
-                // Render the Roles sidebar menu item
-                $sidebarItem = '
+        if (!$hasAdminAccess) {
+            return $response;
+        }
+
+        if (!$request->isMethod('GET')) {
+            return $response;
+        }
+
+        if (!$response->headers->get('content-type')
+            || !str_contains($response->headers->get('content-type'), 'text/html')) {
+            return $response;
+        }
+
+        $content = $response->getContent();
+        if (!$content) {
+            return $response;
+        }
+
+        $path = $request->getPathInfo();
+
+        if (str_starts_with($path, '/admin')) {
+            $content = $this->injectAdminSidebar($content, $request, $user);
+        } elseif (!$user->root_admin && $user->adminRoles()->count() > 0) {
+            $content = $this->patchUserAdminAccess($content);
+        }
+
+        $response->setContent($content);
+        return $response;
+    }
+
+    protected function injectAdminSidebar(string $content, Request $request, $user): string
+    {
+        if ($user->root_admin) {
+            $content = $this->addRolesSidebarItem($content, $request);
+            return $content;
+        }
+
+        $permissions = $user->getAdminPermissions();
+        $permissionsJson = json_encode($permissions);
+
+        $content = $this->addRolesSidebarItem($content, $request);
+
+        $filterScript = '<script>
+(function() {
+    var perms = ' . $permissionsJson . ';
+    var map = {
+        "/admin/settings": "admin.settings.view",
+        "/admin/api": "admin.api.view",
+        "/admin/databases": "admin.databases.view",
+        "/admin/locations": "admin.locations.view",
+        "/admin/nodes": "admin.nodes.view",
+        "/admin/servers": "admin.servers.view",
+        "/admin/users": "admin.users.view",
+        "/admin/mounts": "admin.mounts.view",
+        "/admin/nests": "admin.nests.view",
+        "/admin/roles": "admin.roles.view"
+    };
+        var items = document.querySelectorAll(".sidebar-menu li");
+        var i, li, a, href, perm, pathname, hide;
+        for (i = 0; i < items.length; i++) {
+            li = items[i];
+            a = li.querySelector("a");
+            if (!a) continue;
+            href = a.getAttribute("href");
+            if (!href) continue;
+            try {
+                pathname = new URL(href, location.origin).pathname;
+            } catch(e) {
+                pathname = href;
+            }
+            for (var path in map) {
+                if (pathname === path || pathname.indexOf(path + "/") === 0) {
+                    perm = map[path];
+                    if (perms.indexOf(perm) === -1) {
+                        li.style.display = "none";
+                    }
+                    break;
+                }
+            }
+        }
+    var headers = document.querySelectorAll(".sidebar-menu .header");
+    for (i = 0; i < headers.length; i++) {
+        var next = headers[i].nextElementSibling;
+        var hasVisible = false;
+        while (next && !next.classList.contains("header")) {
+            if (next.style.display !== "none") hasVisible = true;
+            next = next.nextElementSibling;
+        }
+        if (!hasVisible) headers[i].style.display = "none";
+    }
+})();
+</script>';
+
+        $pos = strrpos($content, '</ul>');
+        if ($pos !== false) {
+            $endUl = $pos + 5;
+            $content = substr_replace($content, $filterScript, $endUl, 0);
+        }
+
+        return $content;
+    }
+
+    protected function addRolesSidebarItem(string $content, Request $request): string
+    {
+        $rolesActive = str_starts_with($request->route()?->getName() ?? '', 'admin.roles') ? 'active' : '';
+
+        $sidebarItem = '
                         <li class="' . $rolesActive . '">
                             <a href="' . route('admin.roles.index') . '">
                                 <i class="fa fa-shield"></i> <span>Roles</span>
                             </a>
                         </li>';
 
-                // Look for admin/nests in the href attribute
-                if (preg_match('/href="[^"]*\/admin\/nests"/', $content, $matches, PREG_OFFSET_CAPTURE)) {
-                    $pos = $matches[0][1];
-                    $liClosePos = strpos($content, '</li>', $pos);
-                    if ($liClosePos !== false) {
-                        $insertPos = $liClosePos + 5; // insert right after the </li> tag of Nests item
-                        $content = substr_replace($content, $sidebarItem, $insertPos, 0);
-                    }
-                } else {
-                    // Fallback: search for closing side-menu ul tag or any typical landmark
-                    $fallbackSearch = '</ul>';
-                    $pos = strrpos($content, $fallbackSearch);
-                    if ($pos !== false) {
-                        $content = substr_replace($content, $sidebarItem, $pos, 0);
-                    }
-                }
-
-                $response->setContent($content);
+        if (preg_match('/href="[^"]*\/admin\/nests"/', $content, $matches, PREG_OFFSET_CAPTURE)) {
+            $pos = $matches[0][1];
+            $liClosePos = strpos($content, '</li>', $pos);
+            if ($liClosePos !== false) {
+                $insertPos = $liClosePos + 5;
+                $content = substr_replace($content, $sidebarItem, $insertPos, 0);
+            }
+        } else {
+            $pos = strrpos($content, '</ul>');
+            if ($pos !== false) {
+                $content = substr_replace($content, $sidebarItem, $pos, 0);
             }
         }
 
-        return $response;
+        return $content;
+    }
+
+    protected function patchUserAdminAccess(string $content): string
+    {
+        $patch = '<script>
+if (window.PterodactylUser && !window.PterodactylUser.root_admin) {
+    window.PterodactylUser.root_admin = true;
+}
+</script>';
+
+        $pos = strpos($content, 'PterodactylUser =');
+        if ($pos !== false) {
+            $endPos = strpos($content, '</script>', $pos);
+            if ($endPos !== false) {
+                $content = substr_replace($content, $patch, $endPos + 9, 0);
+            }
+        }
+
+        return $content;
     }
 }

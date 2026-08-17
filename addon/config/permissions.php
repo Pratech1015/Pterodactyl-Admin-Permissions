@@ -122,6 +122,7 @@ return [
         'admin.users' => 'admin.users.view',
         'admin.users.json' => 'admin.users.view',
         'admin.users.new' => 'admin.users.create',
+        'admin.users.delete' => 'admin.users.delete',
 
         // Servers
         'admin.servers' => 'admin.servers.view',
@@ -132,8 +133,14 @@ return [
         'admin.servers.view.startup' => 'admin.servers.update',
         'admin.servers.view.database' => 'admin.servers.update',
         'admin.servers.view.mounts' => 'admin.servers.update',
+        'admin.servers.view.mounts.store' => 'admin.servers.update',
         'admin.servers.view.manage' => 'admin.servers.manage',
+        'admin.servers.view.manage.toggle' => 'admin.servers.manage',
+        'admin.servers.view.manage.suspension' => 'admin.servers.manage',
+        'admin.servers.view.manage.reinstall' => 'admin.servers.manage',
+        'admin.servers.view.manage.transfer' => 'admin.servers.transfer',
         'admin.servers.view.delete' => 'admin.servers.delete',
+        'admin.servers.view.database.delete' => 'admin.servers.update',
 
         // Nodes
         'admin.nodes' => 'admin.nodes.view',
@@ -141,7 +148,12 @@ return [
         'admin.nodes.view' => 'admin.nodes.view',
         'admin.nodes.view.settings' => 'admin.nodes.update',
         'admin.nodes.view.configuration' => 'admin.nodes.configuration',
+        'admin.nodes.view.configuration.token' => 'admin.nodes.configuration',
         'admin.nodes.view.allocation' => 'admin.nodes.allocations',
+        'admin.nodes.view.allocation.removeBlock' => 'admin.nodes.allocations',
+        'admin.nodes.view.allocation.setAlias' => 'admin.nodes.allocations',
+        'admin.nodes.view.allocation.removeSingle' => 'admin.nodes.allocations',
+        'admin.nodes.view.allocation.removeMultiple' => 'admin.nodes.allocations',
         'admin.nodes.view.servers' => 'admin.nodes.view',
         'admin.nodes.view.delete' => 'admin.nodes.delete',
 
@@ -160,21 +172,27 @@ return [
         'admin.nests.egg.new' => 'admin.nests.eggs.create',
         'admin.nests.egg.view' => 'admin.nests.eggs.view',
         'admin.nests.egg.export' => 'admin.nests.eggs.export',
+        'admin.nests.egg.import' => 'admin.nests.eggs.import',
         'admin.nests.egg.variables' => 'admin.nests.eggs.variables',
+        'admin.nests.egg.variables.edit' => 'admin.nests.eggs.variables',
         'admin.nests.egg.scripts' => 'admin.nests.eggs.scripts',
 
         // Mounts
         'admin.mounts' => 'admin.mounts.view',
         'admin.mounts.view' => 'admin.mounts.view',
+        'admin.mounts.eggs' => 'admin.mounts.update',
+        'admin.mounts.nodes' => 'admin.mounts.update',
 
         // Settings
         'admin.settings' => 'admin.settings.view',
         'admin.settings.mail' => 'admin.settings.mail',
+        'admin.settings.mail.test' => 'admin.settings.mail.test',
         'admin.settings.advanced' => 'admin.settings.advanced',
 
         // API
         'admin.api.index' => 'admin.api.view',
         'admin.api.new' => 'admin.api.create',
+        'admin.api.delete' => 'admin.api.delete',
 
         // Roles
         'admin.roles.index' => 'admin.roles.view',
