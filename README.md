@@ -54,6 +54,29 @@ The uninstaller will:
 3. Remove addon files
 4. Clear caches
 
+## Updating
+
+To update the addon to the latest version:
+
+```bash
+# 1. Go to the cloned repository directory
+cd Pterodactyl-Admin-Permissions
+
+# 2. Uninstall the addon from your panel (restores original files)
+bash addon/uninstall.sh /path/to/pterodactyl
+
+# 3. Pull the latest changes
+git pull
+
+# 4. Reinstall the addon with the new version
+bash addon/install.sh /path/to/pterodactyl
+```
+
+> **Note:** Uninstalling drops the roles, permissions, and user assignments from the database. Back up your data first if you need to keep it:
+> ```bash
+> mysqldump -u <user> -p <database> admin_roles admin_role_permissions admin_user_roles > roles_backup.sql
+> ```
+
 ## Manual Installation
 
 If you prefer to install manually:
