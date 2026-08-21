@@ -73,8 +73,12 @@ echo -e "${YELLOW}Step 1: Copying addon files...${NC}"
 
 # Create addon directories in panel
 mkdir -p "$PANEL_PATH/app/Http/Middleware"
+mkdir -p "$PANEL_PATH/app/Http/Middleware/Api/Client/Server"
 mkdir -p "$PANEL_PATH/app/Http/Controllers/Admin"
+mkdir -p "$PANEL_PATH/app/Http/Controllers/Api/Client"
 mkdir -p "$PANEL_PATH/app/Models/Traits"
+mkdir -p "$PANEL_PATH/app/Policies"
+mkdir -p "$PANEL_PATH/app/Services/Servers"
 mkdir -p "$PANEL_PATH/config"
 mkdir -p "$PANEL_PATH/routes"
 mkdir -p "$PANEL_PATH/resources/views/admin/roles"
@@ -86,7 +90,11 @@ cp "$SCRIPT_DIR/app/Models/AdminUserRole.php" "$PANEL_PATH/app/Models/"
 cp "$SCRIPT_DIR/app/Models/Traits/HasAdminRoles.php" "$PANEL_PATH/app/Models/Traits/"
 cp "$SCRIPT_DIR/app/Http/Middleware/AdminPermissionMiddleware.php" "$PANEL_PATH/app/Http/Middleware/"
 cp "$SCRIPT_DIR/app/Http/Middleware/InjectSidebarMiddleware.php" "$PANEL_PATH/app/Http/Middleware/"
+cp "$SCRIPT_DIR/app/Http/Middleware/Api/Client/Server/ExtendedAuthenticateServerAccess.php" "$PANEL_PATH/app/Http/Middleware/Api/Client/Server/"
 cp "$SCRIPT_DIR/app/Http/Controllers/Admin/AdminRoleController.php" "$PANEL_PATH/app/Http/Controllers/Admin/"
+cp "$SCRIPT_DIR/app/Http/Controllers/Api/Client/ExtendedClientController.php" "$PANEL_PATH/app/Http/Controllers/Api/Client/"
+cp "$SCRIPT_DIR/app/Policies/ExtendedServerPolicy.php" "$PANEL_PATH/app/Policies/"
+cp "$SCRIPT_DIR/app/Services/Servers/ExtendedGetUserPermissionsService.php" "$PANEL_PATH/app/Services/Servers/"
 cp "$SCRIPT_DIR/app/Providers/AdminPermissionsServiceProvider.php" "$PANEL_PATH/app/Providers/"
 cp "$SCRIPT_DIR/config/permissions.php" "$PANEL_PATH/config/permissions.php"
 cp "$SCRIPT_DIR/routes/admin.php" "$PANEL_PATH/routes/admin-roles.php"
@@ -99,7 +107,11 @@ for file in "$PANEL_PATH/app/Models/AdminRole.php" \
             "$PANEL_PATH/app/Models/Traits/HasAdminRoles.php" \
             "$PANEL_PATH/app/Http/Middleware/AdminPermissionMiddleware.php" \
             "$PANEL_PATH/app/Http/Middleware/InjectSidebarMiddleware.php" \
+            "$PANEL_PATH/app/Http/Middleware/Api/Client/Server/ExtendedAuthenticateServerAccess.php" \
             "$PANEL_PATH/app/Http/Controllers/Admin/AdminRoleController.php" \
+            "$PANEL_PATH/app/Http/Controllers/Api/Client/ExtendedClientController.php" \
+            "$PANEL_PATH/app/Policies/ExtendedServerPolicy.php" \
+            "$PANEL_PATH/app/Services/Servers/ExtendedGetUserPermissionsService.php" \
             "$PANEL_PATH/app/Providers/AdminPermissionsServiceProvider.php" \
             "$PANEL_PATH/config/permissions.php" \
             "$PANEL_PATH/routes/admin-roles.php"; do

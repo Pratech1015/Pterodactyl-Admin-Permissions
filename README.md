@@ -178,6 +178,8 @@ If you prefer to install manually:
 
 3. **Route-to-permission mapping** is defined in `config/permissions.php` under the `route_permissions` key. Routes not listed in the mapping require `root_admin` (default Pterodactyl behavior).
 
+4. **Client panel server access** — users holding `admin.servers.view` can use the "show other people's servers" toggle on the main panel dashboard, open any server, and connect to its console, mirroring root administrator behavior. This is done via container rebinding (no core file patching): `ExtendedClientController`, `ExtendedAuthenticateServerAccess`, `ExtendedServerPolicy`, and `ExtendedGetUserPermissionsService` extend their core counterparts and are swapped in by the service provider.
+
 ## Usage
 
 1. Log in as a root administrator

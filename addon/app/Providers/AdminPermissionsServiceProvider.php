@@ -2,11 +2,19 @@
 
 namespace Pterodactyl\Providers;
 
-use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Pterodactyl\Models\Server;
+use Pterodactyl\Policies\ExtendedServerPolicy;
+use Pterodactyl\Services\Servers\GetUserPermissionsService;
+use Pterodactyl\Services\Servers\ExtendedGetUserPermissionsService;
 use Pterodactyl\Http\Middleware\AdminPermissionMiddleware;
 use Pterodactyl\Http\Middleware\InjectSidebarMiddleware;
+use Pterodactyl\Http\Controllers\Api\Client\ClientController;
+use Pterodactyl\Http\Controllers\Api\Client\ExtendedClientController;
+use Pterodactyl\Http\Middleware\Api\Client\Server\AuthenticateServerAccess;
+use Pterodactyl\Http\Middleware\Api\Client\Server\ExtendedAuthenticateServerAccess;
 
 class AdminPermissionsServiceProvider extends ServiceProvider
 {
@@ -16,6 +24,14 @@ class AdminPermissionsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__ . '/../../config/permissions.php', 'permissions');
+
+        // Rebind core client-side classes with role-aware extensions so users
+        // holding delegated admin permissions can access servers from the main
+        // panel (list via ?type=admin, open any server, pass per-action policy
+        // checks and receive root-admin-equivalent effective permissions).
+        $this->app->bind(ClientController::class, ExtendedClientController::class);
+        $this->app->bind(AuthenticateServerAccess::class, ExtendedAuthenticateServerAccess::class);
+        $this->app->bind(GetUserPermissionsService::class, ExtendedGetUserPermissionsService::class);
     }
 
     /**
@@ -28,6 +44,13 @@ class AdminPermissionsServiceProvider extends ServiceProvider
 
         // Dynamically push sidebar injection middleware to the web middleware group
         $this->app['router']->pushMiddlewareToGroup('web', InjectSidebarMiddleware::class);
+
+        // Override the Server policy with the role-aware version. This must run in
+        // a booted() callback because Laravel registers core policies late (via
+        // AuthServiceProvider's booting hook), which would otherwise overwrite ours.
+        $this->app->booted(function () {
+            Gate::policy(Server::class, ExtendedServerPolicy::class);
+        });
 
         // Register routes
         $this->registerRoutes();
