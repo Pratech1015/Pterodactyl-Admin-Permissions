@@ -23,9 +23,11 @@
             <div class="box-header with-border">
                 <h3 class="box-title">Roles</h3>
                 <div class="box-tools pull-right">
-                    <a href="{{ route('admin.roles.create') }}" class="btn btn-primary btn-sm">
-                        <i class="fa fa-plus"></i> Create New Role
-                    </a>
+                    @if (auth()->user()->hasAdminPermission('admin.roles.create'))
+                        <a href="{{ route('admin.roles.create') }}" class="btn btn-primary btn-sm">
+                            <i class="fa fa-plus"></i> Create New Role
+                        </a>
+                    @endif
                 </div>
             </div>
             <div class="box-body no-padding">
@@ -54,10 +56,12 @@
                                 <td><span class="label label-primary">{{ $role->permissions_count }} permissions</span></td>
                                 <td><span class="label label-success">{{ $role->users_count }} users</span></td>
                                 <td>
-                                    <a href="{{ route('admin.roles.edit', ['id' => $role->id]) }}" class="btn btn-xs btn-default" data-toggle="tooltip" title="Edit Role">
-                                        <i class="fa fa-pencil"></i>
-                                    </a>
-                                    @if (!$role->is_default)
+                                    @if (auth()->user()->hasAdminPermission('admin.roles.update'))
+                                        <a href="{{ route('admin.roles.edit', ['id' => $role->id]) }}" class="btn btn-xs btn-default" data-toggle="tooltip" title="Edit Role">
+                                            <i class="fa fa-pencil"></i>
+                                        </a>
+                                    @endif
+                                    @if (!$role->is_default && auth()->user()->hasAdminPermission('admin.roles.delete'))
                                         <form action="{{ route('admin.roles.delete', ['id' => $role->id]) }}" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this role?');">
                                             @csrf
                                             @method('DELETE')
@@ -86,9 +90,11 @@
             <div class="box-header with-border">
                 <h3 class="box-title">User Role Assignments</h3>
                 <div class="box-tools pull-right">
-                    <button type="button" class="btn btn-success btn-sm" data-toggle="modal" data-target="#assignRoleModal">
-                        <i class="fa fa-plus"></i> Assign Role
-                    </button>
+                    @if (auth()->user()->hasAdminPermission('admin.roles.assign'))
+                        <button type="button" class="btn btn-success btn-sm" data-toggle="modal" data-target="#assignRoleModal">
+                            <i class="fa fa-plus"></i> Assign Role
+                        </button>
+                    @endif
                 </div>
             </div>
             <div class="box-body no-padding">
@@ -124,7 +130,7 @@
                                         @foreach ($user->adminRoles as $role)
                                             <span class="label label-primary">
                                                 {{ $role->name }}
-                                                @if (!$user->root_admin)
+                                                @if (!$user->root_admin && auth()->user()->hasAdminPermission('admin.roles.assign'))
                                                     <form action="{{ route('admin.roles.remove') }}" method="POST" style="display:inline;">
                                                         @csrf
                                                         <input type="hidden" name="user_id" value="{{ $user->id }}">
@@ -141,9 +147,11 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <a href="{{ route('admin.users.view', ['user' => $user->id]) }}" class="btn btn-xs btn-default" data-toggle="tooltip" title="View User">
-                                        <i class="fa fa-eye"></i>
-                                    </a>
+                                    @if (auth()->user()->hasAdminPermission('admin.users.update'))
+                                        <a href="{{ route('admin.users.view', ['user' => $user->id]) }}" class="btn btn-xs btn-default" data-toggle="tooltip" title="View User">
+                                            <i class="fa fa-eye"></i>
+                                        </a>
+                                    @endif
                                 </td>
                             </tr>
                         @empty
@@ -159,6 +167,7 @@
 </div>
 
 <!-- Assign Role Modal -->
+@if (auth()->user()->hasAdminPermission('admin.roles.assign'))
 <div class="modal fade" id="assignRoleModal" tabindex="-1" role="dialog">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
@@ -198,4 +207,5 @@
         </div>
     </div>
 </div>
+@endif
 @endsection
