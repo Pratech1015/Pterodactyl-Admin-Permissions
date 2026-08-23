@@ -201,7 +201,7 @@ If you prefer to install manually:
 
 3. **Route-to-permission mapping** is defined in `config/permissions.php` under the `route_permissions` key. Routes not listed in the mapping require `root_admin` (default Pterodactyl behavior).
 
-4. **Client panel server access** — users holding `admin.servers.view` can use the "show other people's servers" toggle on the main panel dashboard, open any server, and connect to its console. Access is **granular**: each client-side ability is mapped to a specific admin permission (see below), never a blanket grant.
+4. **Client panel server access (implicit subusers)** — users holding delegated server permissions are treated as an *implicit subuser of every server*. Vanilla checks are never bypassed: the core owner/subuser/root gates still run first, and the addon simply merges the mapped abilities below on top of whatever real subuser permissions the user already has. Because nothing is ever written to the `subusers` table, delegated admins **never appear in a server's Subusers management area** — that tab only reads real database rows.
 
 ### Client-Side Ability Mapping
 

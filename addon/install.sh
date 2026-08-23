@@ -95,6 +95,7 @@ cp "$SCRIPT_DIR/app/Http/Controllers/Admin/AdminRoleController.php" "$PANEL_PATH
 cp "$SCRIPT_DIR/app/Http/Controllers/Api/Client/ExtendedClientController.php" "$PANEL_PATH/app/Http/Controllers/Api/Client/"
 cp "$SCRIPT_DIR/app/Policies/ExtendedServerPolicy.php" "$PANEL_PATH/app/Policies/"
 cp "$SCRIPT_DIR/app/Services/Servers/ExtendedGetUserPermissionsService.php" "$PANEL_PATH/app/Services/Servers/"
+cp "$SCRIPT_DIR/app/Services/Servers/ImplicitSubuserService.php" "$PANEL_PATH/app/Services/Servers/"
 cp "$SCRIPT_DIR/app/Providers/AdminPermissionsServiceProvider.php" "$PANEL_PATH/app/Providers/"
 cp "$SCRIPT_DIR/config/permissions.php" "$PANEL_PATH/config/permissions.php"
 cp "$SCRIPT_DIR/routes/admin.php" "$PANEL_PATH/routes/admin-roles.php"
@@ -112,6 +113,7 @@ for file in "$PANEL_PATH/app/Models/AdminRole.php" \
             "$PANEL_PATH/app/Http/Controllers/Api/Client/ExtendedClientController.php" \
             "$PANEL_PATH/app/Policies/ExtendedServerPolicy.php" \
             "$PANEL_PATH/app/Services/Servers/ExtendedGetUserPermissionsService.php" \
+            "$PANEL_PATH/app/Services/Servers/ImplicitSubuserService.php" \
             "$PANEL_PATH/app/Providers/AdminPermissionsServiceProvider.php" \
             "$PANEL_PATH/config/permissions.php" \
             "$PANEL_PATH/routes/admin-roles.php"; do

@@ -6,15 +6,17 @@ use Illuminate\Http\Request;
 use Pterodactyl\Models\Server;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Pterodactyl\Exceptions\Http\Server\ServerStateConflictException;
+use Pterodactyl\Services\Servers\ImplicitSubuserService;
 
 class ExtendedAuthenticateServerAccess extends AuthenticateServerAccess
 {
     /**
      * Authenticate that this server exists and is not suspended or marked as installing.
      *
-     * Extends the core middleware so users holding the delegated
-     * "admin.servers.view" permission can access servers they neither own nor
-     * are a subuser of, mirroring root administrator behaviour on the main panel.
+     * Vanilla behaviour is preserved: the request must come from the owner, a
+     * real subuser, or a root admin. The only addition is that implicit
+     * subusers (users with delegated admin roles) are treated as if they were
+     * a subuser of every server.
      */
     public function handle(Request $request, \Closure $next): mixed
     {
@@ -26,12 +28,12 @@ class ExtendedAuthenticateServerAccess extends AuthenticateServerAccess
             throw new NotFoundHttpException(trans('exceptions.api.resource_not_found'));
         }
 
-        $isAdminViewer = $user->root_admin || $user->hasAdminPermission('admin.servers.view');
+        $isImplicitSubuser = app(ImplicitSubuserService::class)->isImplicitSubuser($user);
 
         // At the very least, ensure that the user trying to make this request is the
-        // server owner, a subuser, or an administrator (root or delegated). We'll leave
-        // it up to the controllers to authenticate more detailed permissions if needed.
-        if ($user->id !== $server->owner_id && !$isAdminViewer) {
+        // server owner, a subuser (real or implicit), or a root admin. We'll leave it
+        // up to the controllers to authenticate more detailed permissions if needed.
+        if ($user->id !== $server->owner_id && !$user->root_admin && !$isImplicitSubuser) {
             // Check for subuser status.
             if (!$server->subusers->contains('user_id', $user->id)) {
                 throw new NotFoundHttpException(trans('exceptions.api.resource_not_found'));
@@ -47,7 +49,7 @@ class ExtendedAuthenticateServerAccess extends AuthenticateServerAccess
                 if (($server->isSuspended() || $server->node->isUnderMaintenance()) && !$request->routeIs('api:client:server.resources')) {
                     throw $exception;
                 }
-                if (!$isAdminViewer || !$request->routeIs($this->except)) {
+                if ((!$user->root_admin && !$isImplicitSubuser) || !$request->routeIs($this->except)) {
                     throw $exception;
                 }
             }

@@ -8,66 +8,23 @@ use Pterodactyl\Models\Server;
 class ExtendedGetUserPermissionsService extends GetUserPermissionsService
 {
     /**
-     * Maps delegated admin permissions to the effective client-side permissions
-     * returned to the frontend and Wings. Must stay in sync with the ability
-     * map in ExtendedServerPolicy.
-     */
-    protected const PERMISSION_MAP = [
-        'admin.servers.view' => [
-            'websocket.connect',
-            'control.console',
-            'activity.read',
-            'allocation.read',
-            'startup.read',
-        ],
-
-        'admin.servers.manage' => [
-            'control.start',
-            'control.stop',
-            'control.restart',
-        ],
-
-        'admin.servers.update' => [
-            'settings.rename',
-            'startup.update',
-            'startup.docker-image',
-        ],
-
-        'admin.servers.reinstall' => [
-            'settings.reinstall',
-        ],
-    ];
-
-    /**
-     * Returns the server specific permissions that a user has. This checks
-     * if they are an admin or a subuser for the server. If no permissions are
-     * found, an empty array is returned.
+     * Returns the server specific permissions that a user has.
      *
-     * Extends the core service so users holding delegated admin permissions
-     * receive exactly the abilities mapped above — never a blanket grant.
+     * Vanilla behaviour (root admin / owner / real subuser) is preserved; the
+     * implicit subuser permissions derived from delegated admin roles are
+     * merged on top. The result is what the frontend uses to render controls
+     * and what Wings enforces on the websocket connection.
      */
     public function handle(Server $server, User $user): array
     {
-        if ($user->root_admin || $user->id === $server->owner_id) {
-            return parent::handle($server, $user);
+        $permissions = parent::handle($server, $user);
+
+        if (in_array('*', $permissions)) {
+            return $permissions;
         }
 
-        $permissions = [];
+        $implicit = app(ImplicitSubuserService::class)->permissions($user);
 
-        foreach (self::PERMISSION_MAP as $adminPermission => $abilities) {
-            if ($user->hasAdminPermission($adminPermission)) {
-                $permissions = array_merge($permissions, $abilities);
-            }
-        }
-
-        $permissions = array_values(array_unique($permissions));
-
-        // Delegated admins with no server-related permission fall through to the
-        // regular subuser lookup so their per-server access is preserved.
-        if ($permissions === []) {
-            return parent::handle($server, $user);
-        }
-
-        return $permissions;
+        return array_values(array_unique(array_merge($permissions, $implicit)));
     }
 }
