@@ -201,7 +201,19 @@ If you prefer to install manually:
 
 3. **Route-to-permission mapping** is defined in `config/permissions.php` under the `route_permissions` key. Routes not listed in the mapping require `root_admin` (default Pterodactyl behavior).
 
-4. **Client panel server access** — users holding `admin.servers.view` can use the "show other people's servers" toggle on the main panel dashboard, open any server, and connect to its console, mirroring root administrator behavior. This is done via container rebinding (no core file patching): `ExtendedClientController`, `ExtendedAuthenticateServerAccess`, `ExtendedServerPolicy`, and `ExtendedGetUserPermissionsService` extend their core counterparts and are swapped in by the service provider.
+4. **Client panel server access** — users holding `admin.servers.view` can use the "show other people's servers" toggle on the main panel dashboard, open any server, and connect to its console. Access is **granular**: each client-side ability is mapped to a specific admin permission (see below), never a blanket grant.
+
+### Client-Side Ability Mapping
+
+Delegated admins only receive the abilities explicitly mapped to permissions they hold. Abilities not listed (files, backups, databases, schedules, subusers) are **never** granted through admin roles — they still require being an actual subuser of that specific server, exactly like vanilla Pterodactyl.
+
+| Admin permission | Client-side abilities granted |
+|---|---|
+| `admin.servers.view` | `websocket.connect`, `control.console` (view & console input), `activity.read`, `allocation.read`, `startup.read` |
+| `admin.servers.manage` | `control.start`, `control.stop` (incl. kill), `control.restart` |
+| `admin.servers.update` | `settings.rename`, `startup.update`, `startup.docker-image` |
+| `admin.servers.reinstall` | `settings.reinstall` |
+| `admin.servers.suspend`, `.transfer`, `.create`, `.delete` | *(none — admin-panel-only concepts)* |
 
 ## Usage
 
