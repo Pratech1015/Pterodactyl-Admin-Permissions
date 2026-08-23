@@ -95,6 +95,20 @@ return [
             'admin.settings.advanced.update' => 'Update advanced settings',
         ],
 
+        'client' => [
+            'client.control.console' => 'View & use the server console (main panel)',
+            'client.control.start' => 'Start servers (main panel)',
+            'client.control.stop' => 'Stop servers, incl. kill (main panel)',
+            'client.control.restart' => 'Restart servers (main panel)',
+            'client.files.view' => 'View & download server files (main panel)',
+            'client.files.manage' => 'Create, edit & delete server files (main panel)',
+            'client.backups' => 'View, create, download & restore backups (main panel)',
+            'client.databases' => 'View & manage server databases (main panel)',
+            'client.schedules' => 'View & manage schedules (main panel)',
+            'client.settings.rename' => 'Rename servers (main panel)',
+            'client.settings.reinstall' => 'Reinstall servers (main panel)',
+        ],
+
         'roles' => [
             'admin.roles.view' => 'View admin roles',
             'admin.roles.create' => 'Create admin roles',

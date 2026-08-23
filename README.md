@@ -193,6 +193,24 @@ If you prefer to install manually:
 | `admin.roles.delete` | Delete admin roles |
 | `admin.roles.assign` | Assign roles to users |
 
+### Client-Side Permissions (Main Panel)
+
+These permissions grant abilities on the **main panel** (server list, console, files, etc.) across all servers, without touching the admin panel. They work **standalone**: a user with only `client.control.console` sees every server in their dashboard with console access and nothing else.
+
+| Permission | Description |
+|---|---|
+| `client.control.console` | View & use the server console |
+| `client.control.start` | Start servers |
+| `client.control.stop` | Stop servers (incl. kill) |
+| `client.control.restart` | Restart servers |
+| `client.files.view` | View & download server files |
+| `client.files.manage` | Create, edit & delete server files |
+| `client.backups` | View, create, download & restore backups |
+| `client.databases` | View & manage server databases |
+| `client.schedules` | View & manage schedules |
+| `client.settings.rename` | Rename servers |
+| `client.settings.reinstall` | Reinstall servers |
+
 ## How It Works
 
 1. **AdminAuthenticate middleware** intercepts all admin routes. Root admins pass through unchanged. Non-root-admin users must have at least one role assigned, and the specific permission for the requested route is checked against their role permissions.
@@ -205,15 +223,24 @@ If you prefer to install manually:
 
 ### Client-Side Ability Mapping
 
-Delegated admins only receive the abilities explicitly mapped to permissions they hold. Abilities not listed (files, backups, databases, schedules, subusers) are **never** granted through admin roles — they still require being an actual subuser of that specific server, exactly like vanilla Pterodactyl.
+Delegated users only receive the abilities explicitly mapped to permissions they hold. Abilities not granted (e.g. subuser management) are **never** given through roles — they still require being an actual subuser of that specific server, exactly like vanilla Pterodactyl. Every implicit subuser also receives `allocation.read` as a baseline so the dashboard server list can render.
 
-| Admin permission | Client-side abilities granted |
+| Permission | Client-side abilities granted |
 |---|---|
-| `admin.servers.view` | `websocket.connect`, `control.console` (view & console input), `activity.read`, `allocation.read`, `startup.read` |
+| `admin.servers.view` | `websocket.connect`, `control.console` (view & console input), `activity.read`, `startup.read` |
 | `admin.servers.manage` | `control.start`, `control.stop` (incl. kill), `control.restart` |
 | `admin.servers.update` | `settings.rename`, `startup.update`, `startup.docker-image` |
 | `admin.servers.reinstall` | `settings.reinstall` |
 | `admin.servers.suspend`, `.transfer`, `.create`, `.delete` | *(none — admin-panel-only concepts)* |
+| `client.control.console` | `websocket.connect`, `control.console` |
+| `client.control.start` / `.stop` / `.restart` | matching `control.*` ability |
+| `client.files.view` | `file.read` |
+| `client.files.manage` | `file.create`, `file.update`, `file.delete`, `file.archive` (+ read) |
+| `client.backups` | `backup.read`, `.create`, `.delete`, `.download`, `.restore` |
+| `client.databases` | `database.read`, `.create`, `.update`, `.delete` |
+| `client.schedules` | `schedule.read`, `.create`, `.update`, `.delete` |
+| `client.settings.rename` | `settings.rename` |
+| `client.settings.reinstall` | `settings.reinstall` |
 
 ## Usage
 

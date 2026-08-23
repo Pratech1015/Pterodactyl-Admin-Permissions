@@ -19,6 +19,13 @@ class ImplicitSubuserService
      * Maps delegated admin permissions to the effective client-side subuser
      * permissions granted on every server. Must stay in sync across the
      * Extended* overrides.
+     *
+     * Two families of permissions feed this map:
+     *  - admin.servers.* (admin panel delegation, coarse grained)
+     *  - client.*        (dedicated main-panel permissions, fine grained)
+     *
+     * Both work standalone: holding only client.control.console makes the
+     * user an implicit subuser with console access on every server.
      */
     protected const PERMISSION_MAP = [
         'admin.servers.view' => [
@@ -44,11 +51,71 @@ class ImplicitSubuserService
         'admin.servers.reinstall' => [
             'settings.reinstall',
         ],
+
+        // Dedicated main-panel ("client side") permissions.
+        'client.control.console' => [
+            'websocket.connect',
+            'control.console',
+        ],
+
+        'client.control.start' => [
+            'control.start',
+        ],
+
+        'client.control.stop' => [
+            'control.stop',
+        ],
+
+        'client.control.restart' => [
+            'control.restart',
+        ],
+
+        'client.files.view' => [
+            'file.read',
+        ],
+
+        'client.files.manage' => [
+            'file.read',
+            'file.create',
+            'file.update',
+            'file.delete',
+            'file.archive',
+        ],
+
+        'client.backups' => [
+            'backup.read',
+            'backup.create',
+            'backup.delete',
+            'backup.download',
+            'backup.restore',
+        ],
+
+        'client.databases' => [
+            'database.read',
+            'database.create',
+            'database.update',
+            'database.delete',
+        ],
+
+        'client.schedules' => [
+            'schedule.read',
+            'schedule.create',
+            'schedule.update',
+            'schedule.delete',
+        ],
+
+        'client.settings.rename' => [
+            'settings.rename',
+        ],
+
+        'client.settings.reinstall' => [
+            'settings.reinstall',
+        ],
     ];
 
     /**
-     * Returns the implicit subuser permissions derived from the user's admin
-     * roles. Empty array when the user holds no server-related delegation.
+     * Returns the implicit subuser permissions derived from the user's roles.
+     * Empty array when the user holds no server-related delegation.
      */
     public function permissions(User $user): array
     {
@@ -58,17 +125,27 @@ class ImplicitSubuserService
 
         $permissions = [];
 
-        foreach (self::PERMISSION_MAP as $adminPermission => $abilities) {
-            if ($user->hasAdminPermission($adminPermission)) {
+        foreach (self::PERMISSION_MAP as $delegatedPermission => $abilities) {
+            if ($user->hasAdminPermission($delegatedPermission)) {
                 $permissions = array_merge($permissions, $abilities);
             }
+        }
+
+        // Any implicit subuser sees servers through the regular listings, whose
+        // ServerTransformer always includes the primary allocation. Vanilla
+        // gates this behind allocation.read with a fallback that only works
+        // for real root admins/subusers, so grant the read ability as a
+        // baseline whenever any delegation exists.
+        if ($permissions !== []) {
+            $permissions = array_merge($permissions, ['allocation.read']);
         }
 
         return array_values(array_unique($permissions));
     }
 
     /**
-     * Determines whether the user acts as an implicit subuser of every server.
+     * Determines whether the user acts as an implicit subuser of every server,
+     * i.e. holds at least one permission that maps to server abilities.
      */
     public function isImplicitSubuser(User $user): bool
     {
@@ -81,6 +158,16 @@ class ImplicitSubuserService
      */
     public function canBrowseAllServers(User $user): bool
     {
-        return $user->root_admin || $user->hasAdminPermission('admin.servers.view');
+        if ($user->root_admin) {
+            return true;
+        }
+
+        foreach (array_keys(self::PERMISSION_MAP) as $permission) {
+            if ($user->hasAdminPermission($permission)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
