@@ -72,6 +72,15 @@ else
     echo -e "${YELLOW}Warning: AdminAuthenticate backup not found, skipping.${NC}"
 fi
 
+FORMREQUEST_FILE="$PANEL_PATH/app/Http/Requests/Admin/AdminFormRequest.php"
+if [ -f "${FORMREQUEST_FILE}.bak" ]; then
+    cp "${FORMREQUEST_FILE}.bak" "$FORMREQUEST_FILE"
+    rm "${FORMREQUEST_FILE}.bak"
+    echo -e "${GREEN}Restored original AdminFormRequest from backup.${NC}"
+else
+    echo -e "${YELLOW}Warning: AdminFormRequest backup not found, skipping.${NC}"
+fi
+
 USER_MODEL="$PANEL_PATH/app/Models/User.php"
 if [ -f "${USER_MODEL}.bak" ]; then
     cp "${USER_MODEL}.bak" "$USER_MODEL"

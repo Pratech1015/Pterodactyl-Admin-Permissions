@@ -46,6 +46,10 @@ class AdminAuthenticate
 
                 throw new AccessDeniedHttpException();
             }
+        } else {
+            // No mapping applies (e.g. unnamed write endpoints with no URI
+            // pattern) — stay root-only, matching vanilla behaviour.
+            throw new AccessDeniedHttpException();
         }
 
         return $next($request);
@@ -53,18 +57,12 @@ class AdminAuthenticate
 
     protected function resolvePermissionFromRoute(Request $request): ?string
     {
-        $routeName = $request->route()?->getName();
-        if (!$routeName) {
-            return null;
-        }
-
-        $routePermissions = config('permissions.route_permissions', []);
-
-        if (isset($routePermissions[$routeName])) {
-            return $routePermissions[$routeName];
-        }
-
-        return null;
+        return app(\Pterodactyl\Services\Admin\AdminRoutePermissionResolver::class)
+            ->resolve(
+                $request->route()?->getName(),
+                $request->getMethod(),
+                $request->path()
+            );
     }
 
     /**

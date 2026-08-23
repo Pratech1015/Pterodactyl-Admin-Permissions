@@ -89,6 +89,10 @@ cp "$SCRIPT_DIR/app/Models/AdminRolePermission.php" "$PANEL_PATH/app/Models/"
 cp "$SCRIPT_DIR/app/Models/AdminUserRole.php" "$PANEL_PATH/app/Models/"
 cp "$SCRIPT_DIR/app/Models/Traits/HasAdminRoles.php" "$PANEL_PATH/app/Models/Traits/"
 cp "$SCRIPT_DIR/app/Http/Middleware/AdminPermissionMiddleware.php" "$PANEL_PATH/app/Http/Middleware/"
+mkdir -p "$PANEL_PATH/app/Services/Admin"
+cp "$SCRIPT_DIR/app/Services/Admin/AdminRoutePermissionResolver.php" "$PANEL_PATH/app/Services/Admin/"
+mkdir -p "$PANEL_PATH/app/Http/Requests/Admin"
+cp "$SCRIPT_DIR/app/Http/Requests/Admin/AdminFormRequest.php" "$PANEL_PATH/app/Http/Requests/Admin/"
 cp "$SCRIPT_DIR/app/Http/Middleware/InjectSidebarMiddleware.php" "$PANEL_PATH/app/Http/Middleware/"
 cp "$SCRIPT_DIR/app/Http/Middleware/Api/Client/Server/ExtendedAuthenticateServerAccess.php" "$PANEL_PATH/app/Http/Middleware/Api/Client/Server/"
 cp "$SCRIPT_DIR/app/Http/Controllers/Admin/AdminRoleController.php" "$PANEL_PATH/app/Http/Controllers/Admin/"
@@ -107,6 +111,8 @@ for file in "$PANEL_PATH/app/Models/AdminRole.php" \
             "$PANEL_PATH/app/Models/AdminUserRole.php" \
             "$PANEL_PATH/app/Models/Traits/HasAdminRoles.php" \
             "$PANEL_PATH/app/Http/Middleware/AdminPermissionMiddleware.php" \
+            "$PANEL_PATH/app/Services/Admin/AdminRoutePermissionResolver.php" \
+            "$PANEL_PATH/app/Http/Requests/Admin/AdminFormRequest.php" \
             "$PANEL_PATH/app/Http/Middleware/InjectSidebarMiddleware.php" \
             "$PANEL_PATH/app/Http/Middleware/Api/Client/Server/ExtendedAuthenticateServerAccess.php" \
             "$PANEL_PATH/app/Http/Controllers/Admin/AdminRoleController.php" \
@@ -195,7 +201,28 @@ else
 fi
 echo ""
 
-echo -e "${YELLOW}Step 5: Patching User model...${NC}"
+echo -e "${YELLOW}Step 5: Installing role-aware AdminFormRequest...${NC}"
+
+FORMREQUEST_FILE="$PANEL_PATH/app/Http/Requests/Admin/AdminFormRequest.php"
+if [ -f "$FORMREQUEST_FILE" ]; then
+    create_backup "$FORMREQUEST_FILE"
+
+    # Replace with the role-aware implementation so admin form writes
+    # respect delegated permissions instead of requiring root_admin.
+    cp "$SCRIPT_DIR/app/Http/Requests/Admin/AdminFormRequest.php" "$FORMREQUEST_FILE"
+
+    if ! validate_php_file "$FORMREQUEST_FILE"; then
+        echo -e "${RED}Failed to install AdminFormRequest safely. Restoring.${NC}"
+        exit 1
+    fi
+    echo -e "${GREEN}AdminFormRequest installed and validated.${NC}"
+else
+    echo -e "${RED}Error: AdminFormRequest not found at $FORMREQUEST_FILE.${NC}"
+    exit 1
+fi
+echo ""
+
+echo -e "${YELLOW}Step 6: Patching User model...${NC}"
 
 USER_MODEL="$PANEL_PATH/app/Models/User.php"
 if [ -f "$USER_MODEL" ]; then
@@ -240,12 +267,12 @@ run_artisan() {
     fi
 }
 
-echo -e "${YELLOW}Step 6: Running database migrations...${NC}"
+echo -e "${YELLOW}Step 7: Running database migrations...${NC}"
 run_artisan "migrate --force"
 echo -e "${GREEN}Database migrations completed successfully.${NC}"
 echo ""
 
-echo -e "${YELLOW}Step 7: Clearing and rebuilding caches...${NC}"
+echo -e "${YELLOW}Step 8: Clearing and rebuilding caches...${NC}"
 run_artisan "config:clear"
 run_artisan "route:clear"
 run_artisan "view:clear"
@@ -257,7 +284,7 @@ echo ""
 
 # Ensure all permissions and ownerships are correct on bootstrap/cache and storage
 if [ "$(id -u)" -eq 0 ]; then
-    echo -e "${YELLOW}Step 8: Fixing file ownership to $PANEL_OWNER:$PANEL_GROUP...${NC}"
+    echo -e "${YELLOW}Step 9: Fixing file ownership to $PANEL_OWNER:$PANEL_GROUP...${NC}"
     chown -R "$PANEL_OWNER:$PANEL_GROUP" "$PANEL_PATH/bootstrap/cache" "$PANEL_PATH/storage"
     echo -e "${GREEN}Ownership and permissions verified.${NC}"
     echo ""

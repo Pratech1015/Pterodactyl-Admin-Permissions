@@ -144,6 +144,63 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | URI Pattern Permissions (unnamed write routes)
+    |--------------------------------------------------------------------------
+    |
+    | Most Pterodactyl write endpoints have no route name, so they cannot be
+    | gated through route_permissions above. Each entry here is
+    | "METHOD regex" => permission, matched against the request path. Use "*"
+    | as the method to match any verb. Routes matching neither map require
+    | root_admin.
+    |
+    */
+
+    'route_uri_permissions' => [
+        // Users
+        'POST admin/users/new' => 'admin.users.create',
+        'PATCH admin/users/view/[^/]+' => 'admin.users.update',
+
+        // Servers
+        'POST admin/servers/new' => 'admin.servers.create',
+        'POST|PATCH admin/servers/view/[^/]+/build' => 'admin.servers.update',
+        'POST|PATCH admin/servers/view/[^/]+/details' => 'admin.servers.update',
+        'POST|PATCH admin/servers/view/[^/]+/startup' => 'admin.servers.update',
+        'POST|PATCH admin/servers/view/[^/]+/database' => 'admin.servers.update',
+        'POST admin/servers/view/[^/]+/delete' => 'admin.servers.delete',
+
+        // Nodes
+        'POST admin/nodes/new' => 'admin.nodes.create',
+        'POST admin/nodes/view/[^/]+/allocation' => 'admin.nodes.allocations',
+        'PATCH admin/nodes/view/[^/]+/settings' => 'admin.nodes.update',
+
+        // Databases / Locations / Mounts
+        'POST admin/databases' => 'admin.databases.create',
+        'PATCH admin/databases/view/[^/]+' => 'admin.databases.update',
+        'DELETE admin/databases/view/[^/]+' => 'admin.databases.delete',
+        'POST admin/locations' => 'admin.locations.create',
+        'PATCH admin/locations/view/[^/]+' => 'admin.locations.update',
+        'POST admin/mounts' => 'admin.mounts.create',
+        'PATCH admin/mounts/view/[^/]+' => 'admin.mounts.update',
+        'DELETE admin/mounts/[^/]+/(eggs|nodes)/.*' => 'admin.mounts.update',
+
+        // Nests & eggs
+        'POST admin/nests/new' => 'admin.nests.create',
+        'PATCH|DELETE admin/nests/view/[^/]+' => 'admin.nests.update',
+        'POST admin/nests/egg/new' => 'admin.nests.eggs.create',
+        'PUT|PATCH admin/nests/egg/[^/]+' => 'admin.nests.eggs.update',
+        'DELETE admin/nests/egg/[^/]+' => 'admin.nests.eggs.delete',
+        'PATCH admin/nests/egg/[^/]+/scripts' => 'admin.nests.eggs.scripts',
+        'POST|PATCH|DELETE admin/nests/egg/[^/]+/variables(/.*)?' => 'admin.nests.eggs.variables',
+
+        // Settings & API keys
+        'PATCH admin/settings' => 'admin.settings.update',
+        'PATCH admin/settings/advanced' => 'admin.settings.advanced.update',
+        'PATCH admin/settings/mail' => 'admin.settings.mail.update',
+        'POST admin/api/new' => 'admin.api.create',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Route to Permission Mapping
     |--------------------------------------------------------------------------
     |
