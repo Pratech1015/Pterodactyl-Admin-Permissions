@@ -120,6 +120,30 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Admin Landing Fallback Order
+    |--------------------------------------------------------------------------
+    |
+    | When a role user without admin.dashboard.view opens /admin, they are
+    | redirected to the first section in this ordered list whose permission
+    | they hold.
+    |
+    */
+
+    'fallback_routes' => [
+        'admin.roles.index',
+        'admin.servers',
+        'admin.users',
+        'admin.nodes',
+        'admin.databases',
+        'admin.locations',
+        'admin.nests',
+        'admin.mounts',
+        'admin.api',
+        'admin.settings',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Route to Permission Mapping
     |--------------------------------------------------------------------------
     |

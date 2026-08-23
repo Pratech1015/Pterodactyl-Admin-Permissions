@@ -33,6 +33,17 @@ class AdminAuthenticate
                 ->exists();
 
             if (!$hasPermission) {
+                // Friendly landing: users without dashboard.view who hit the bare
+                // /admin area get sent to their first permitted section instead
+                // of a hard 403.
+                if ($request->route()->getName() === 'admin.index' && $request->isMethod('GET')) {
+                    $fallback = $this->firstAccessibleAdminPath($request->user());
+
+                    if ($fallback !== null) {
+                        return redirect($fallback);
+                    }
+                }
+
                 throw new AccessDeniedHttpException();
             }
         }
@@ -51,6 +62,44 @@ class AdminAuthenticate
 
         if (isset($routePermissions[$routeName])) {
             return $routePermissions[$routeName];
+        }
+
+        return null;
+    }
+
+    /**
+     * Returns the URL of the first admin section the user may access,
+     * following the configured fallback order.
+     */
+    protected function firstAccessibleAdminPath($user): ?string
+    {
+        // NOTE: route names contain dots (e.g. admin.roles.index), so they must
+        // be looked up with plain array access — config()'s dot notation would
+        // treat them as nested paths.
+        $routePermissions = config('permissions.route_permissions', []);
+
+        foreach (config('permissions.fallback_routes', []) as $routeName) {
+            $required = $routePermissions[$routeName] ?? null;
+
+            if (!$required) {
+                continue;
+            }
+
+            $hasPermission = $user->adminRoles()
+                ->whereHas('permissions', function ($query) use ($required) {
+                    $query->where('permission', $required);
+                })
+                ->exists();
+
+            if (!$hasPermission) {
+                continue;
+            }
+
+            $route = app('router')->getRoutes()->getByName($routeName);
+
+            if ($route) {
+                return '/' . $route->uri();
+            }
         }
 
         return null;
