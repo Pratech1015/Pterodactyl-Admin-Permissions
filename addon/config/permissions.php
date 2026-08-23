@@ -121,6 +121,7 @@ return [
         // Users
         'admin.users' => 'admin.users.view',
         'admin.users.json' => 'admin.users.view',
+        'admin.users.view' => 'admin.users.update',
         'admin.users.new' => 'admin.users.create',
         'admin.users.delete' => 'admin.users.delete',
 
@@ -141,6 +142,7 @@ return [
         'admin.servers.view.manage.transfer' => 'admin.servers.transfer',
         'admin.servers.view.delete' => 'admin.servers.delete',
         'admin.servers.view.database.delete' => 'admin.servers.update',
+        'admin.servers.view.mounts.delete' => 'admin.servers.update',
 
         // Nodes
         'admin.nodes' => 'admin.nodes.view',
@@ -194,9 +196,15 @@ return [
         'admin.api.new' => 'admin.api.create',
         'admin.api.delete' => 'admin.api.delete',
 
-        // Roles
+        // Roles (documentation of the per-route middleware in routes/admin-roles.php)
         'admin.roles.index' => 'admin.roles.view',
+        'admin.roles.permissions' => 'admin.roles.view',
         'admin.roles.create' => 'admin.roles.create',
+        'admin.roles.store' => 'admin.roles.create',
         'admin.roles.edit' => 'admin.roles.update',
+        'admin.roles.update' => 'admin.roles.update',
+        'admin.roles.delete' => 'admin.roles.delete',
+        'admin.roles.assign' => 'admin.roles.assign',
+        'admin.roles.remove' => 'admin.roles.assign',
     ],
 ];
