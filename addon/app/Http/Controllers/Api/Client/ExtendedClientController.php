@@ -39,7 +39,6 @@ class ExtendedClientController extends ClientController
         ]);
 
         $canBrowseAll = $implicit->canBrowseAllServers($user);
-        $isImplicitSubuser = $implicit->isImplicitSubuser($user);
 
         $type = $request->input('type');
         // Either return all the servers the user has access to because they are an admin `?type=admin` or
@@ -62,10 +61,11 @@ class ExtendedClientController extends ClientController
         } elseif ($type === 'owner') {
             $builder = $builder->where('servers.owner_id', $user->id);
         } else {
-            // Implicit subusers have access to every server, mirroring the spoofed
-            // "subuser of any given server" behaviour; everyone else keeps the
-            // vanilla owner/subuser restriction.
-            if (!$isImplicitSubuser) {
+            // Vanilla semantics: the regular listing only contains servers the
+            // user owns or is a real subuser of. Implicit subusers reach other
+            // people's servers through the "others' servers" toggle
+            // (?type=admin), exactly like root admins do.
+            if (!$user->root_admin) {
                 $builder = $builder->whereIn('servers.id', $user->accessibleServers()->pluck('id')->all());
             }
         }
