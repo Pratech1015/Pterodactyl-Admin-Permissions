@@ -26,13 +26,15 @@ class AdminAuthenticate
         $permission = $this->resolvePermissionFromRoute($request);
 
         if ($permission) {
-            $hasPermission = $request->user()->adminRoles()
-                ->whereHas('permissions', function ($query) use ($permission) {
-                    $query->where('permission', $permission);
-                })
-                ->exists();
+            $hasPermission = $request->user()->hasAdminPermission($permission);
 
-            if (!$hasPermission) {
+            // Read-only pages admit users holding any sibling permission in
+            // that section: manage-only admins must be able to see the servers
+            // they may act on. Writes (non-GET) are never relaxed this way.
+            $hasSectionPageAccess = $request->isMethod('GET')
+                && $request->user()->hasAdminSectionAccess($permission);
+
+            if (!$hasPermission && !$hasSectionPageAccess) {
                 // Friendly landing: users without dashboard.view who hit the bare
                 // /admin area get sent to their first permitted section instead
                 // of a hard 403.
@@ -67,7 +69,8 @@ class AdminAuthenticate
 
     /**
      * Returns the URL of the first admin section the user may access,
-     * following the configured fallback order.
+     * following the configured fallback order. Sections count as accessible
+     * when the user holds the section's view permission or any sibling.
      */
     protected function firstAccessibleAdminPath($user): ?string
     {
@@ -79,17 +82,7 @@ class AdminAuthenticate
         foreach (config('permissions.fallback_routes', []) as $routeName) {
             $required = $routePermissions[$routeName] ?? null;
 
-            if (!$required) {
-                continue;
-            }
-
-            $hasPermission = $user->adminRoles()
-                ->whereHas('permissions', function ($query) use ($required) {
-                    $query->where('permission', $required);
-                })
-                ->exists();
-
-            if (!$hasPermission) {
+            if (!$required || !$user->hasAdminSectionAccess($required)) {
                 continue;
             }
 

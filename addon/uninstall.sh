@@ -81,6 +81,24 @@ else
     echo -e "${YELLOW}Warning: AdminFormRequest backup not found, skipping.${NC}"
 fi
 
+echo -e "${YELLOW}Restoring original server views...${NC}"
+for rel in \
+    "resources/views/admin/servers/index.blade.php" \
+    "resources/views/admin/servers/view/details.blade.php" \
+    "resources/views/admin/servers/view/build.blade.php" \
+    "resources/views/admin/servers/view/startup.blade.php" \
+    "resources/views/admin/servers/view/database.blade.php" \
+    "resources/views/admin/servers/view/manage.blade.php" \
+    "resources/views/admin/servers/view/delete.blade.php" \
+    "resources/views/admin/servers/view/mounts.blade.php"; do
+    file="$PANEL_PATH/$rel"
+    if [ -f "${file}.bak" ]; then
+        cp "${file}.bak" "$file"
+        rm "${file}.bak"
+        echo -e "${GREEN}Restored $rel${NC}"
+    fi
+done
+
 USER_MODEL="$PANEL_PATH/app/Models/User.php"
 if [ -f "${USER_MODEL}.bak" ]; then
     cp "${USER_MODEL}.bak" "$USER_MODEL"

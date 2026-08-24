@@ -56,28 +56,42 @@ class InjectSidebarMiddleware
             return $content;
         }
 
-        $permissions = $user->getAdminPermissions();
-        $permissionsJson = json_encode($permissions);
+        // Section pages admit users holding any sibling permission too, so the
+        // sidebar must apply the same rule: hide a section link only when the
+        // user has neither its view permission nor any sibling.
+        $sections = [
+            '/admin/settings' => 'admin.settings.view',
+            '/admin/api' => 'admin.api.view',
+            '/admin/databases' => 'admin.databases.view',
+            '/admin/locations' => 'admin.locations.view',
+            '/admin/nodes' => 'admin.nodes.view',
+            '/admin/servers' => 'admin.servers.view',
+            '/admin/users' => 'admin.users.view',
+            '/admin/mounts' => 'admin.mounts.view',
+            '/admin/nests' => 'admin.nests.view',
+            '/admin/roles' => 'admin.roles.view',
+        ];
+
+        $hidden = [];
+        foreach ($sections as $path => $permission) {
+            if (!$user->hasAdminSectionAccess($permission)) {
+                $hidden[] = $path;
+            }
+        }
 
         $content = $this->addRolesSidebarItem($content, $request);
 
+        if ($hidden === []) {
+            return $content;
+        }
+
+        $hiddenJson = json_encode($hidden);
+
         $filterScript = '<script>
 (function() {
-    var perms = ' . $permissionsJson . ';
-    var map = {
-        "/admin/settings": "admin.settings.view",
-        "/admin/api": "admin.api.view",
-        "/admin/databases": "admin.databases.view",
-        "/admin/locations": "admin.locations.view",
-        "/admin/nodes": "admin.nodes.view",
-        "/admin/servers": "admin.servers.view",
-        "/admin/users": "admin.users.view",
-        "/admin/mounts": "admin.mounts.view",
-        "/admin/nests": "admin.nests.view",
-        "/admin/roles": "admin.roles.view"
-    };
+    var hiddenPaths = ' . $hiddenJson . ';
         var items = document.querySelectorAll(".sidebar-menu li");
-        var i, li, a, href, perm, pathname, hide;
+        var i, li, a, href, pathname;
         for (i = 0; i < items.length; i++) {
             li = items[i];
             a = li.querySelector("a");
@@ -89,12 +103,10 @@ class InjectSidebarMiddleware
             } catch(e) {
                 pathname = href;
             }
-            for (var path in map) {
+            for (var h = 0; h < hiddenPaths.length; h++) {
+                var path = hiddenPaths[h];
                 if (pathname === path || pathname.indexOf(path + "/") === 0) {
-                    perm = map[path];
-                    if (perms.indexOf(perm) === -1) {
-                        li.style.display = "none";
-                    }
+                    li.style.display = "none";
                     break;
                 }
             }

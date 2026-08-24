@@ -76,6 +76,37 @@ trait HasAdminRoles
     }
 
     /**
+     * Section-level access check: holds the permission itself, or any other
+     * permission in the same section family.
+     *
+     * Delegated admins need to SEE what they can act on: a user holding only
+     * admin.servers.manage must still reach the servers pages, while writes
+     * stay gated by their own permissions.
+     */
+    public function hasAdminSectionAccess(string $permission): bool
+    {
+        if ($this->hasAdminPermission($permission)) {
+            return true;
+        }
+
+        $dot = strrpos($permission, '.');
+
+        if ($dot === false || $dot === 0) {
+            return false;
+        }
+
+        $prefix = substr($permission, 0, $dot);
+
+        foreach ($this->getAdminPermissions() as $held) {
+            if (str_starts_with($held, $prefix . '.')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Get all permission keys this user has through their roles.
      */
     public function getAdminPermissions(): array
