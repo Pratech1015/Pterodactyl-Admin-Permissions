@@ -41,8 +41,12 @@ class InjectSidebarMiddleware
 
         if (str_starts_with($path, '/admin')) {
             $content = $this->injectAdminSidebar($content, $request, $user);
-        } elseif (!$user->root_admin && $user->adminRoles()->count() > 0 && $this->hasAdminAreaAccess($user)) {
-            $content = $this->patchUserAdminAccess($content);
+        } elseif (!$user->root_admin && $user->adminRoles()->count() > 0) {
+            // Role users get root_admin=true in the client SPA so the
+            // dashboard's "show other servers" toggle appears. Client-only
+            // users additionally need every /admin link hidden, since the
+            // admin area itself is closed to them.
+            $content = $this->patchUserAdminAccess($content, $this->hasAdminAreaAccess($user));
         }
 
         $response->setContent($content);
@@ -51,8 +55,8 @@ class InjectSidebarMiddleware
 
     /**
      * Whether the user holds at least one admin-area permission. Users with
-     * only client-side permissions (implicit subusers) must not see the
-     * client panel's Admin Area button - it would lead to 403s everywhere.
+     * only client-side permissions (implicit subusers) must not see links to
+     * the admin area - it would lead to 403s everywhere.
      */
     protected function hasAdminAreaAccess($user): bool
     {
@@ -177,13 +181,17 @@ class InjectSidebarMiddleware
         return $content;
     }
 
-    protected function patchUserAdminAccess(string $content): string
+    protected function patchUserAdminAccess(string $content, bool $adminAreaAccess = true): string
     {
         $patch = '<script>
 if (window.PterodactylUser && !window.PterodactylUser.root_admin) {
     window.PterodactylUser.root_admin = true;
 }
 </script>';
+
+        if (!$adminAreaAccess) {
+            $patch .= '<style>a[href^="/admin"]{display:none !important;}</style>';
+        }
 
         $pos = strpos($content, 'PterodactylUser =');
         if ($pos !== false) {
