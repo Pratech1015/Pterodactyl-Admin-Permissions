@@ -41,12 +41,28 @@ class InjectSidebarMiddleware
 
         if (str_starts_with($path, '/admin')) {
             $content = $this->injectAdminSidebar($content, $request, $user);
-        } elseif (!$user->root_admin && $user->adminRoles()->count() > 0) {
+        } elseif (!$user->root_admin && $user->adminRoles()->count() > 0 && $this->hasAdminAreaAccess($user)) {
             $content = $this->patchUserAdminAccess($content);
         }
 
         $response->setContent($content);
         return $response;
+    }
+
+    /**
+     * Whether the user holds at least one admin-area permission. Users with
+     * only client-side permissions (implicit subusers) must not see the
+     * client panel's Admin Area button - it would lead to 403s everywhere.
+     */
+    protected function hasAdminAreaAccess($user): bool
+    {
+        foreach ($user->getAdminPermissions() as $permission) {
+            if (str_starts_with($permission, 'admin.')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     protected function injectAdminSidebar(string $content, Request $request, $user): string
