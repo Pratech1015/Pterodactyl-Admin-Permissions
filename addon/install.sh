@@ -265,7 +265,49 @@ if [ "$VIEWS_OK" -ne 1 ]; then
 fi
 echo ""
 
-echo -e "${YELLOW}Step 7: Patching User model...${NC}"
+echo -e "${YELLOW}Step 7: Installing permission-gated API transformers...${NC}"
+
+# These replace vanilla transformers so the client API can omit network
+# data for users without the allocation.read ability without crashing.
+declare -A TRANSFORMERS=(
+    ["AllocationTransformer.php"]="app/Transformers/Api/Client/AllocationTransformer.php"
+    ["ServerTransformer.php"]="app/Transformers/Api/Client/ServerTransformer.php"
+)
+
+TRANSFORMERS_OK=1
+for name in "${!TRANSFORMERS[@]}"; do
+    source_file="$SCRIPT_DIR/${TRANSFORMERS[$name]}"
+    target_rel="${TRANSFORMERS[$name]}"
+    target="$PANEL_PATH/$target_rel"
+
+    if [ ! -f "$source_file" ]; then
+        echo -e "${RED}Error: $source_file not found.${NC}"
+        TRANSFORMERS_OK=0
+        continue
+    fi
+
+    if [ -f "$target" ]; then
+        create_backup "$target"
+    fi
+
+    mkdir -p "$(dirname "$target")"
+    cp "$source_file" "$target"
+
+    if ! validate_php_file "$target"; then
+        TRANSFORMERS_OK=0
+        continue
+    fi
+
+    echo -e "${GREEN}Installed $target_rel${NC}"
+done
+
+if [ "$TRANSFORMERS_OK" -ne 1 ]; then
+    echo -e "${RED}Some API transformers could not be installed.${NC}"
+    exit 1
+fi
+echo ""
+
+echo -e "${YELLOW}Step 8: Patching User model...${NC}"
 
 USER_MODEL="$PANEL_PATH/app/Models/User.php"
 if [ -f "$USER_MODEL" ]; then
@@ -310,12 +352,12 @@ run_artisan() {
     fi
 }
 
-echo -e "${YELLOW}Step 8: Running database migrations...${NC}"
+echo -e "${YELLOW}Step 9: Running database migrations...${NC}"
 run_artisan "migrate --force"
 echo -e "${GREEN}Database migrations completed successfully.${NC}"
 echo ""
 
-echo -e "${YELLOW}Step 9: Clearing and rebuilding caches...${NC}"
+echo -e "${YELLOW}Step 10: Clearing and rebuilding caches...${NC}"
 run_artisan "config:clear"
 run_artisan "route:clear"
 run_artisan "view:clear"
@@ -327,7 +369,7 @@ echo ""
 
 # Ensure all permissions and ownerships are correct on bootstrap/cache and storage
 if [ "$(id -u)" -eq 0 ]; then
-    echo -e "${YELLOW}Step 10: Fixing file ownership to $PANEL_OWNER:$PANEL_GROUP...${NC}"
+    echo -e "${YELLOW}Step 11: Fixing file ownership to $PANEL_OWNER:$PANEL_GROUP...${NC}"
     chown -R "$PANEL_OWNER:$PANEL_GROUP" "$PANEL_PATH/bootstrap/cache" "$PANEL_PATH/storage"
     echo -e "${GREEN}Ownership and permissions verified.${NC}"
     echo ""

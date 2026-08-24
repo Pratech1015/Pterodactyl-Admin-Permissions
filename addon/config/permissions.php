@@ -100,6 +100,7 @@ return [
             'client.control.start' => 'Start servers (main panel)',
             'client.control.stop' => 'Stop servers, incl. kill (main panel)',
             'client.control.restart' => 'Restart servers (main panel)',
+            'client.network' => 'View server network allocations & notes (main panel)',
             'client.files.view' => 'View & download server files (main panel)',
             'client.files.manage' => 'Create, edit & delete server files (main panel)',
             'client.backups' => 'View, create, download & restore backups (main panel)',

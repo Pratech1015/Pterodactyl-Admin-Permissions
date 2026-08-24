@@ -99,6 +99,18 @@ for rel in \
     fi
 done
 
+echo -e "${YELLOW}Restoring original API transformers...${NC}"
+for rel in \
+    "app/Transformers/Api/Client/AllocationTransformer.php" \
+    "app/Transformers/Api/Client/ServerTransformer.php"; do
+    file="$PANEL_PATH/$rel"
+    if [ -f "${file}.bak" ]; then
+        cp "${file}.bak" "$file"
+        rm "${file}.bak"
+        echo -e "${GREEN}Restored $rel${NC}"
+    fi
+done
+
 USER_MODEL="$PANEL_PATH/app/Models/User.php"
 if [ -f "${USER_MODEL}.bak" ]; then
     cp "${USER_MODEL}.bak" "$USER_MODEL"

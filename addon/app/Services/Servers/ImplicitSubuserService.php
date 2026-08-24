@@ -131,12 +131,13 @@ class ImplicitSubuserService
             }
         }
 
-        // Any implicit subuser sees servers through the regular listings, whose
-        // ServerTransformer always includes the primary allocation. Vanilla
-        // gates this behind allocation.read with a fallback that only works
-        // for real root admins/subusers, so grant the read ability as a
-        // baseline whenever any delegation exists.
-        if ($permissions !== []) {
+        // The client API's ServerTransformer always includes allocations and
+        // crashes when the requesting user lacks allocation.read (the server
+        // relation is not loaded and lazy loading is disabled), so the read
+        // ability must be granted explicitly. It is gated behind the
+        // dedicated network permission - delegated admins holding
+        // admin.servers.view already receive it via the map above.
+        if ($user->hasAdminPermission('client.network')) {
             $permissions = array_merge($permissions, ['allocation.read']);
         }
 
@@ -159,6 +160,13 @@ class ImplicitSubuserService
     public function canBrowseAllServers(User $user): bool
     {
         if ($user->root_admin) {
+            return true;
+        }
+
+        // The network permission participates in server browsing like every
+        // other delegated permission, so its holders can use the admin-style
+        // listings too (their own allocations visibility still applies).
+        if ($user->hasAdminPermission('client.network')) {
             return true;
         }
 

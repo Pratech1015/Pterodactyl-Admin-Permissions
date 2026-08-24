@@ -203,6 +203,7 @@ These permissions grant abilities on the **main panel** (server list, console, f
 | `client.control.start` | Start servers |
 | `client.control.stop` | Stop servers (incl. kill) |
 | `client.control.restart` | Restart servers |
+| `client.network` | View server network allocations & notes (Network tab) |
 | `client.files.view` | View & download server files |
 | `client.files.manage` | Create, edit & delete server files |
 | `client.backups` | View, create, download & restore backups |
@@ -223,17 +224,18 @@ These permissions grant abilities on the **main panel** (server list, console, f
 
 ### Client-Side Ability Mapping
 
-Delegated users only receive the abilities explicitly mapped to permissions they hold. Abilities not granted (e.g. subuser management) are **never** given through roles — they still require being an actual subuser of that specific server, exactly like vanilla Pterodactyl. Every implicit subuser also receives `allocation.read` as a baseline so the dashboard server list can render.
+Delegated users only receive the abilities explicitly mapped to permissions they hold. Abilities not granted (e.g. subuser management) are **never** given through roles — they still require being an actual subuser of that specific server, exactly like vanilla Pterodactyl. Network visibility is opt-in: `allocation.read` is granted through `client.network` (or `admin.servers.view`); without it the Network tab stays empty.
 
 | Permission | Client-side abilities granted |
 |---|---|
-| `admin.servers.view` | `websocket.connect`, `control.console` (view & console input), `activity.read`, `startup.read` |
+| `admin.servers.view` | `websocket.connect`, `control.console` (view & console input), `activity.read`, `startup.read`, `allocation.read` |
 | `admin.servers.manage` | `control.start`, `control.stop` (incl. kill), `control.restart` |
 | `admin.servers.update` | `settings.rename`, `startup.update`, `startup.docker-image` |
 | `admin.servers.reinstall` | `settings.reinstall` |
 | `admin.servers.suspend`, `.transfer`, `.create`, `.delete` | *(none — admin-panel-only concepts)* |
 | `client.control.console` | `websocket.connect`, `control.console` |
 | `client.control.start` / `.stop` / `.restart` | matching `control.*` ability |
+| `client.network` | `allocation.read` |
 | `client.files.view` | `file.read` |
 | `client.files.manage` | `file.create`, `file.update`, `file.delete`, `file.archive` (+ read) |
 | `client.backups` | `backup.read`, `.create`, `.delete`, `.download`, `.restore` |
