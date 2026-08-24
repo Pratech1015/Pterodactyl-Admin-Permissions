@@ -307,7 +307,36 @@ if [ "$TRANSFORMERS_OK" -ne 1 ]; then
 fi
 echo ""
 
-echo -e "${YELLOW}Step 8: Patching User model...${NC}"
+echo -e "${YELLOW}Step 8: Patching client SPA console visibility...${NC}"
+
+# Vanilla marks the Console tab with permission:null so every subuser sees
+# it (and lands on an "Access Denied" screen for direct URLs). Gate it on
+# any control.* ability so only users with console or power permissions
+# get the tab. The chunk is located by content marker, not filename, so it
+# survives asset hash changes between panel releases.
+CONSOLE_PATCHED=0
+for asset in "$PANEL_PATH"/public/assets/*.js; do
+    [ -f "$asset" ] || continue
+    if grep -q 'permission:null,name:"Console"' "$asset"; then
+        create_backup "$asset"
+        sed -i 's|{path:"/",permission:null,name:"Console"|{path:"/",permission:"control.*",name:"Console"|' "$asset"
+        if grep -q 'permission:"control.\*",name:"Console"' "$asset"; then
+            echo -e "${GREEN}Patched $(basename "$asset") (Console tab gated on control.*)${NC}"
+            CONSOLE_PATCHED=1
+        else
+            echo -e "${RED}Failed to patch $(basename "$asset")${NC}"
+            if [ -f "${asset}.bak" ]; then cp "${asset}.bak" "$asset"; fi
+        fi
+        break
+    fi
+done
+
+if [ "$CONSOLE_PATCHED" -ne 1 ]; then
+    echo -e "${YELLOW}Warning: no SPA asset matched the console router marker. The Console tab will stay visible for all users.${NC}"
+fi
+echo ""
+
+echo -e "${YELLOW}Step 9: Patching User model...${NC}"
 
 USER_MODEL="$PANEL_PATH/app/Models/User.php"
 if [ -f "$USER_MODEL" ]; then
@@ -352,12 +381,12 @@ run_artisan() {
     fi
 }
 
-echo -e "${YELLOW}Step 9: Running database migrations...${NC}"
+echo -e "${YELLOW}Step 10: Running database migrations...${NC}"
 run_artisan "migrate --force"
 echo -e "${GREEN}Database migrations completed successfully.${NC}"
 echo ""
 
-echo -e "${YELLOW}Step 10: Clearing and rebuilding caches...${NC}"
+echo -e "${YELLOW}Step 11: Clearing and rebuilding caches...${NC}"
 run_artisan "config:clear"
 run_artisan "route:clear"
 run_artisan "view:clear"
@@ -369,7 +398,7 @@ echo ""
 
 # Ensure all permissions and ownerships are correct on bootstrap/cache and storage
 if [ "$(id -u)" -eq 0 ]; then
-    echo -e "${YELLOW}Step 11: Fixing file ownership to $PANEL_OWNER:$PANEL_GROUP...${NC}"
+    echo -e "${YELLOW}Step 12: Fixing file ownership to $PANEL_OWNER:$PANEL_GROUP...${NC}"
     chown -R "$PANEL_OWNER:$PANEL_GROUP" "$PANEL_PATH/bootstrap/cache" "$PANEL_PATH/storage"
     echo -e "${GREEN}Ownership and permissions verified.${NC}"
     echo ""

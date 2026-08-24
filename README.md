@@ -222,6 +222,8 @@ These permissions grant abilities on the **main panel** (server list, console, f
 
 4. **Client panel server access (implicit subusers)** — users holding delegated server permissions are treated as an *implicit subuser of every server*. Vanilla checks are never bypassed: the core owner/subuser/root gates still run first, and the addon simply merges the mapped abilities below on top of whatever real subuser permissions the user already has. Because nothing is ever written to the `subusers` table, delegated admins **never appear in a server's Subusers management area** — that tab only reads real database rows.
 
+5. **Console tab visibility** — vanilla marks the client panel's Console tab with `permission:null`, so every subuser sees it even without console or power permissions. The addon patches the SPA router chunk (located by content marker during install) to gate it on any `control.*` ability. Users without console/power permissions no longer see the tab; direct URLs to `/server/<id>` show an "Access Denied" screen instead of a broken console.
+
 ### Client-Side Ability Mapping
 
 Delegated users only receive the abilities explicitly mapped to permissions they hold. Abilities not granted (e.g. subuser management) are **never** given through roles — they still require being an actual subuser of that specific server, exactly like vanilla Pterodactyl. Network visibility is opt-in: `allocation.read` is granted through `client.network` (or `admin.servers.view`); without it the Network tab stays empty.

@@ -111,6 +111,16 @@ for rel in \
     fi
 done
 
+echo -e "${YELLOW}Restoring original client SPA assets...${NC}"
+for file in "$PANEL_PATH"/public/assets/*.js.bak; do
+    if [ -f "$file" ]; then
+        target="${file%.bak}"
+        cp "$file" "$target"
+        rm "$file"
+        echo -e "${GREEN}Restored $(basename "$target")${NC}"
+    fi
+done
+
 USER_MODEL="$PANEL_PATH/app/Models/User.php"
 if [ -f "${USER_MODEL}.bak" ]; then
     cp "${USER_MODEL}.bak" "$USER_MODEL"
