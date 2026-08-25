@@ -18,11 +18,16 @@
         <div class="box box-primary">
             <div class="box-header with-border">
                 <h3 class="box-title">Activity Log</h3>
-                <div class="box-tools search01">
-                    <form action="{{ route('admin.activity.log') }}" method="GET">
-                        <div class="input-group input-group-sm">
-                            <input type="text" name="event" class="form-control" value="{{ request()->input('event') }}" placeholder="Filter by event...">
-                            <input type="text" name="ip" class="form-control" value="{{ request()->input('ip') }}" placeholder="IP" style="max-width:120px;">
+                <div class="box-tools pull-right">
+                    <form action="{{ route('admin.activity.log') }}" method="GET" class="form-inline">
+                        <div class="input-group input-group-sm" style="width:200px;">
+                            <input type="text" name="event" class="form-control" value="{{ request()->input('event') }}" placeholder="Event name...">
+                            <div class="input-group-btn">
+                                <button type="submit" class="btn btn-default"><i class="fa fa-search"></i></button>
+                            </div>
+                        </div>
+                        <div class="input-group input-group-sm" style="width:140px;margin-left:5px;">
+                            <input type="text" name="ip" class="form-control" value="{{ request()->input('ip') }}" placeholder="IP address...">
                             <div class="input-group-btn">
                                 <button type="submit" class="btn btn-default"><i class="fa fa-search"></i></button>
                             </div>
