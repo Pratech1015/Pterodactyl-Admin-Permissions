@@ -21,8 +21,8 @@
                 <div class="box-tools search01">
                     <form action="{{ route('admin.activity.log') }}" method="GET">
                         <div class="input-group input-group-sm">
-                            <input type="text" name="event" class="form-control pull-right" value="{{ request()->input('event') }}" placeholder="Filter by event...">
-                            <input type="text" name="ip" class="form-control pull-right" value="{{ request()->input('ip') }}" placeholder="Filter by IP..." style="max-width:120px;">
+                            <input type="text" name="event" class="form-control" value="{{ request()->input('event') }}" placeholder="Filter by event...">
+                            <input type="text" name="ip" class="form-control" value="{{ request()->input('ip') }}" placeholder="IP" style="max-width:120px;">
                             <div class="input-group-btn">
                                 <button type="submit" class="btn btn-default"><i class="fa fa-search"></i></button>
                             </div>
