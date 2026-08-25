@@ -7,6 +7,10 @@ Route::group(['prefix' => 'roles', 'as' => 'admin.roles.', 'middleware' => 'admi
     Route::get('/', [AdminRoleController::class, 'index'])->name('index');
     Route::get('/permissions/{id}', [AdminRoleController::class, 'getPermissions'])->name('permissions');
 
+    Route::middleware('admin.permission:admin.addon.update')->group(function () {
+        Route::post('/update-addon', [AdminRoleController::class, 'updateAddon'])->name('update.addon');
+    });
+
     Route::middleware('admin.permission:admin.roles.create')->group(function () {
         Route::get('/create', [AdminRoleController::class, 'create'])->name('create');
         Route::post('/create', [AdminRoleController::class, 'store'])->name('store');

@@ -123,7 +123,6 @@ return [
         ],
 
         'addon' => [
-            'admin.addon.view' => 'View addon status',
             'admin.addon.update' => 'Update addon from admin panel',
         ],
     ],
@@ -317,7 +316,6 @@ return [
         'admin.activity.log' => 'admin.activity.view',
 
         // Addon
-        'admin.addon.index' => 'admin.addon.view',
-        'admin.addon.update' => 'admin.addon.update',
+        'admin.roles.update.addon' => 'admin.addon.update',
     ],
 ];

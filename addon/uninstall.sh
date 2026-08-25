@@ -233,10 +233,8 @@ rm -f "$PANEL_PATH/config/permissions.php"
 rm -f "$PANEL_PATH/config/admin-logs.php"
 rm -f "$PANEL_PATH/routes/admin-roles.php"
 rm -f "$PANEL_PATH/routes/admin-activity.php"
-rm -f "$PANEL_PATH/routes/admin-addon.php"
 rm -rf "$PANEL_PATH/resources/views/admin/roles"
 rm -rf "$PANEL_PATH/resources/views/admin/activity"
-rm -rf "$PANEL_PATH/resources/views/admin/addon"
 
 # Remove copied migrations
 rm -f "$PANEL_PATH/database/migrations/"*_create_admin_roles_table.php

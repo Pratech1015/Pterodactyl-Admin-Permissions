@@ -19,6 +19,49 @@
 @endif
 <div class="row">
     <div class="col-xs-12">
+        @if($update['repoValid'] && $update['updateAvailable'] && auth()->user()->hasAdminPermission('admin.addon.update'))
+        <div class="box box-info" style="margin-bottom:15px;">
+            <div class="box-header with-border">
+                <h3 class="box-title"><i class="fa fa-arrow-up"></i> Addon Update Available</h3>
+            </div>
+            <div class="box-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <p style="margin:0 0 5px;"><strong>{{ $update['commitsAhead'] }}</strong> new commit(s) since installed version (<code>{{ $update['currentShort'] }}</code>):</p>
+                        <ul style="list-style:disc;padding-left:20px;margin:0 0 10px;">
+                            @foreach($update['changelog'] as $line)
+                                <li><code>{{ $line }}</code></li>
+                            @endforeach
+                        </ul>
+                    </div>
+                    <div class="col-md-4 text-right">
+                        <form action="{{ route('admin.roles.update.addon') }}" method="POST" onsubmit="return confirm('This will pull the latest changes and rebuild caches. Continue?');">
+                            @csrf
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="fa fa-download"></i> Update Now
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        @elseif($update['repoValid'] && !$update['updateAvailable'])
+        <div class="box box-success collapsed-box" style="margin-bottom:15px;">
+            <div class="box-header with-border" data-widget="collapse" style="cursor:pointer;">
+                <h3 class="box-title"><i class="fa fa-check"></i> Addon is up to date</h3>
+                <div class="box-tools pull-right">
+                    <button type="button" class="btn btn-box-tool"><i class="fa fa-plus"></i></button>
+                </div>
+            </div>
+            <div class="box-body" style="display:none;">
+                <p>Installed: <code>{{ $update['currentShort'] }}</code>@if($update['currentDate']) <span class="text-muted">({{ $update['currentDate'] }})</span>@endif</p>
+            </div>
+        </div>
+        @elseif(!$update['repoValid'] && auth()->user()->root_admin)
+        <div class="callout callout-warning" style="margin-bottom:15px;">
+            <p><i class="fa fa-info-circle"></i> <strong>PAP_REPO_PATH</strong> not set in <code>.env</code>. Update checking is disabled.</p>
+        </div>
+        @endif
         <div class="box box-primary">
             <div class="box-header with-border">
                 <h3 class="box-title">Roles</h3>

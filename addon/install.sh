@@ -83,7 +83,6 @@ mkdir -p "$PANEL_PATH/config"
 mkdir -p "$PANEL_PATH/routes"
 mkdir -p "$PANEL_PATH/resources/views/admin/roles"
 mkdir -p "$PANEL_PATH/resources/views/admin/activity"
-mkdir -p "$PANEL_PATH/resources/views/admin/addon"
 
 # Copy files
 cp "$SCRIPT_DIR/app/Models/AdminRole.php" "$PANEL_PATH/app/Models/"
@@ -109,10 +108,8 @@ cp "$SCRIPT_DIR/config/permissions.php" "$PANEL_PATH/config/permissions.php"
 cp "$SCRIPT_DIR/config/admin-logs.php" "$PANEL_PATH/config/admin-logs.php"
 cp "$SCRIPT_DIR/routes/admin.php" "$PANEL_PATH/routes/admin-roles.php"
 cp "$SCRIPT_DIR/routes/admin-activity.php" "$PANEL_PATH/routes/admin-activity.php"
-cp "$SCRIPT_DIR/routes/admin-addon.php" "$PANEL_PATH/routes/admin-addon.php"
 cp -r "$SCRIPT_DIR/resources/views/admin/roles/"* "$PANEL_PATH/resources/views/admin/roles/"
 cp "$SCRIPT_DIR/resources/views/admin/activity/index.blade.php" "$PANEL_PATH/resources/views/admin/activity/index.blade.php"
-cp "$SCRIPT_DIR/resources/views/admin/addon/index.blade.php" "$PANEL_PATH/resources/views/admin/addon/index.blade.php"
 
 # Validate added PHP files
 for file in "$PANEL_PATH/app/Models/AdminRole.php" \
@@ -135,8 +132,7 @@ for file in "$PANEL_PATH/app/Models/AdminRole.php" \
             "$PANEL_PATH/config/permissions.php" \
             "$PANEL_PATH/config/admin-logs.php" \
             "$PANEL_PATH/routes/admin-roles.php" \
-            "$PANEL_PATH/routes/admin-activity.php" \
-            "$PANEL_PATH/routes/admin-addon.php"; do
+            "$PANEL_PATH/routes/admin-activity.php"; do
     if [ -f "$file" ]; then
         if ! validate_php_file "$file"; then
             echo -e "${RED}Installation aborted due to a syntax error in copied files.${NC}"
