@@ -86,5 +86,9 @@ class AdminPermissionsServiceProvider extends ServiceProvider
         Route::middleware(['web', 'auth.session'])
             ->prefix('/admin')
             ->group(__DIR__ . '/../../routes/admin-activity.php');
+
+        Route::middleware(['web', 'auth.session'])
+            ->prefix('/admin')
+            ->group(__DIR__ . '/../../routes/admin-addon.php');
     }
 }

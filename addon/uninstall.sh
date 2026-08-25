@@ -223,6 +223,7 @@ rm -f "$PANEL_PATH/app/Http/Middleware/InjectSidebarMiddleware.php"
 rm -f "$PANEL_PATH/app/Http/Middleware/Api/Client/Server/ExtendedAuthenticateServerAccess.php"
 rm -f "$PANEL_PATH/app/Http/Controllers/Admin/AdminRoleController.php"
 rm -f "$PANEL_PATH/app/Http/Controllers/Admin/ActivityLogController.php"
+rm -f "$PANEL_PATH/app/Http/Controllers/Admin/AddonController.php"
 rm -f "$PANEL_PATH/app/Http/Controllers/Api/Client/ExtendedClientController.php"
 rm -f "$PANEL_PATH/app/Policies/ExtendedServerPolicy.php"
 rm -f "$PANEL_PATH/app/Services/Servers/ExtendedGetUserPermissionsService.php"
@@ -232,11 +233,10 @@ rm -f "$PANEL_PATH/config/permissions.php"
 rm -f "$PANEL_PATH/config/admin-logs.php"
 rm -f "$PANEL_PATH/routes/admin-roles.php"
 rm -f "$PANEL_PATH/routes/admin-activity.php"
+rm -f "$PANEL_PATH/routes/admin-addon.php"
 rm -rf "$PANEL_PATH/resources/views/admin/roles"
 rm -rf "$PANEL_PATH/resources/views/admin/activity"
-
-# Remove auto-updater
-rm -f "$PANEL_PATH/pap-update.sh"
+rm -rf "$PANEL_PATH/resources/views/admin/addon"
 
 # Remove copied migrations
 rm -f "$PANEL_PATH/database/migrations/"*_create_admin_roles_table.php
@@ -244,20 +244,13 @@ rm -f "$PANEL_PATH/database/migrations/"*_create_admin_roles_table.php
 echo -e "${GREEN}Addon files removed.${NC}"
 echo ""
 
-echo -e "${YELLOW}Step 6: Removing auto-updater cron job and env vars...${NC}"
+echo -e "${YELLOW}Step 6: Removing addon updater env vars...${NC}"
 
-# Remove cron entry
-if crontab -l 2>/dev/null | grep -qF "# PAP auto-update"; then
-    crontab -l 2>/dev/null | grep -vF "# PAP auto-update" | crontab -
-    echo -e "${GREEN}Removed PAP cron job.${NC}"
-fi
-
-# Remove env vars from .env
 if [ -f "$PANEL_PATH/.env" ]; then
     sed -i '/^PAP_REPO_PATH=/d' "$PANEL_PATH/.env"
     sed -i '/^PAP_AUTO_UPDATE=/d' "$PANEL_PATH/.env"
     sed -i '/^# Pterodactyl Admin Permissions addon repo path/d' "$PANEL_PATH/.env"
-    sed -i '/^# Enable\/disable PAP auto-updates/d' "$PANEL_PATH/.env"
+    sed -i '/^# Show update indicators/d' "$PANEL_PATH/.env"
     echo -e "${GREEN}Removed PAP env vars from .env.${NC}"
 fi
 echo ""

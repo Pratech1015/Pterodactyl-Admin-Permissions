@@ -91,6 +91,7 @@ class InjectSidebarMiddleware
             '/admin/nests' => 'admin.nests.view',
             '/admin/roles' => 'admin.roles.view',
             '/admin/activity' => 'admin.activity.view',
+            '/admin/addon' => 'admin.addon.view',
         ];
 
         $hidden = [];
@@ -158,6 +159,7 @@ class InjectSidebarMiddleware
     {
         $rolesActive = str_starts_with($request->route()?->getName() ?? '', 'admin.roles') ? 'active' : '';
         $activityActive = str_starts_with($request->route()?->getName() ?? '', 'admin.activity') ? 'active' : '';
+        $addonActive = str_starts_with($request->route()?->getName() ?? '', 'admin.addon') ? 'active' : '';
 
         $sidebarItem = '
                         <li class="' . $rolesActive . '">
@@ -168,6 +170,11 @@ class InjectSidebarMiddleware
                         <li class="' . $activityActive . '">
                             <a href="' . route('admin.activity.log') . '">
                                 <i class="fa fa-list"></i> <span>Activity Log</span>
+                            </a>
+                        </li>
+                        <li class="' . $addonActive . '">
+                            <a href="' . route('admin.addon.index') . '">
+                                <i class="fa fa-puzzle-piece"></i> <span>Addon</span>
                             </a>
                         </li>';
 

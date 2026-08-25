@@ -15,4 +15,16 @@ return [
     */
 
     'enabled' => env('ADMIN_LOGS', true),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Addon Repository Path
+    |--------------------------------------------------------------------------
+    |
+    | Absolute path to the PAP addon git repository. Used by the admin panel
+    | to check for updates and apply them. Set via PAP_REPO_PATH in .env.
+    |
+    */
+
+    'repo_path' => env('PAP_REPO_PATH', ''),
 ];

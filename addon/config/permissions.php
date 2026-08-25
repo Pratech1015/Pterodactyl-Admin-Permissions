@@ -121,6 +121,11 @@ return [
             'admin.roles.delete' => 'Delete admin roles',
             'admin.roles.assign' => 'Assign roles to users',
         ],
+
+        'addon' => [
+            'admin.addon.view' => 'View addon status',
+            'admin.addon.update' => 'Update addon from admin panel',
+        ],
     ],
 
     /*
@@ -310,5 +315,9 @@ return [
 
         // Activity Log
         'admin.activity.log' => 'admin.activity.view',
+
+        // Addon
+        'admin.addon.index' => 'admin.addon.view',
+        'admin.addon.update' => 'admin.addon.update',
     ],
 ];
