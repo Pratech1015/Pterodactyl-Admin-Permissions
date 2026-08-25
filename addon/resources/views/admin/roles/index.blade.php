@@ -19,7 +19,7 @@
 @endif
 <div class="row">
     <div class="col-xs-12">
-        <div class="box">
+        <div class="box box-primary">
             <div class="box-header with-border">
                 <h3 class="box-title">Roles</h3>
                 <div class="box-tools pull-right">
@@ -30,8 +30,8 @@
                     @endif
                 </div>
             </div>
-            <div class="box-body no-padding">
-                <table class="table table-striped">
+            <div class="box-body table-responsive no-padding">
+                <table class="table table-hover">
                     <thead>
                         <tr>
                             <th>ID</th>
@@ -39,7 +39,7 @@
                             <th>Description</th>
                             <th>Permissions</th>
                             <th>Users</th>
-                            <th>Actions</th>
+                            <th></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -49,13 +49,24 @@
                                 <td>
                                     <strong>{{ $role->name }}</strong>
                                     @if ($role->is_default)
-                                        <span class="label label-info">Default</span>
+                                        <span class="label label-info" style="margin-left:4px;">Default</span>
                                     @endif
                                 </td>
                                 <td>{{ $role->description ?: '—' }}</td>
-                                <td><span class="label label-primary">{{ $role->permissions_count }} permissions</span></td>
-                                <td><span class="label label-success">{{ $role->users_count }} users</span></td>
                                 <td>
+                                    @php $permNames = collect($role->permissions ?? [])->pluck('permission')->values(); @endphp
+                                    <span class="label label-primary" data-toggle="tooltip" data-placement="top" title="{{ $permNames->implode(', ') }}" style="cursor:help;">
+                                        {{ $role->permissions_count }} {{ str('permission')->plural($role->permissions_count) }}
+                                    </span>
+                                </td>
+                                <td>
+                                    @if ($role->users_count > 0)
+                                        <span class="label label-success">{{ $role->users_count }} {{ str('user')->plural($role->users_count) }}</span>
+                                    @else
+                                        <span class="label label-default">0</span>
+                                    @endif
+                                </td>
+                                <td class="text-right">
                                     @if (auth()->user()->hasAdminPermission('admin.roles.update'))
                                         <a href="{{ route('admin.roles.edit', ['id' => $role->id]) }}" class="btn btn-xs btn-default" data-toggle="tooltip" title="Edit Role">
                                             <i class="fa fa-pencil"></i>
@@ -86,7 +97,7 @@
 
 <div class="row">
     <div class="col-xs-12">
-        <div class="box">
+        <div class="box box-primary">
             <div class="box-header with-border">
                 <h3 class="box-title">User Role Assignments</h3>
                 <div class="box-tools pull-right">
@@ -97,15 +108,15 @@
                     @endif
                 </div>
             </div>
-            <div class="box-body no-padding">
-                <table class="table table-striped">
+            <div class="box-body table-responsive no-padding">
+                <table class="table table-hover">
                     <thead>
                         <tr>
                             <th>User</th>
                             <th>Email</th>
                             <th>Root Admin</th>
                             <th>Assigned Roles</th>
-                            <th>Actions</th>
+                            <th></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -116,7 +127,13 @@
                         @endphp
                         @forelse ($usersWithRoles as $user)
                             <tr>
-                                <td>{{ $user->username }}</td>
+                                <td>
+                                    @if (auth()->user()->hasAdminPermission('admin.users.update'))
+                                        <a href="{{ route('admin.users.view', ['user' => $user->id]) }}">{{ $user->username }}</a>
+                                    @else
+                                        {{ $user->username }}
+                                    @endif
+                                </td>
                                 <td>{{ $user->email }}</td>
                                 <td>
                                     @if ($user->root_admin)
@@ -128,7 +145,7 @@
                                 <td>
                                     @if ($user->adminRoles->count() > 0)
                                         @foreach ($user->adminRoles as $role)
-                                            <span class="label label-primary">
+                                            <span class="label label-primary" style="margin-right:3px;">
                                                 {{ $role->name }}
                                                 @if (!$user->root_admin && auth()->user()->hasAdminPermission('admin.roles.assign'))
                                                     <form action="{{ route('admin.roles.remove') }}" method="POST" style="display:inline;">
@@ -146,7 +163,7 @@
                                         <span class="text-muted">—</span>
                                     @endif
                                 </td>
-                                <td>
+                                <td class="text-right">
                                     @if (auth()->user()->hasAdminPermission('admin.users.update'))
                                         <a href="{{ route('admin.users.view', ['user' => $user->id]) }}" class="btn btn-xs btn-default" data-toggle="tooltip" title="View User">
                                             <i class="fa fa-eye"></i>
@@ -173,9 +190,9 @@
         <div class="modal-content">
             <form action="{{ route('admin.roles.assign') }}" method="POST">
                 @csrf
-                <div class="modal-header">
+                <div class="modal-header bg-aqua">
                     <button type="button" class="close" data-dismiss="modal">&times;</button>
-                    <h4 class="modal-title">Assign Role to User</h4>
+                    <h4 class="modal-title"><i class="fa fa-user-plus"></i> Assign Role to User</h4>
                 </div>
                 <div class="modal-body">
                     <div class="form-group">
@@ -208,4 +225,11 @@
     </div>
 </div>
 @endif
+@endsection
+
+@section('footer-scripts')
+    @parent
+    <script>
+        $('[data-toggle="tooltip"]').tooltip();
+    </script>
 @endsection

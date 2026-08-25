@@ -12,7 +12,7 @@ class AdminRoleController extends Controller
 {
     public function index(Request $request)
     {
-        $roles = AdminRole::withCount('users', 'permissions')->get();
+        $roles = AdminRole::with('permissions')->withCount('users', 'permissions')->get();
         $users = User::orderBy('username')->get();
 
         return view('admin.roles.index', compact('roles', 'users'));
