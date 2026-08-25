@@ -110,6 +110,11 @@ cp "$SCRIPT_DIR/routes/admin-activity.php" "$PANEL_PATH/routes/admin-activity.ph
 cp -r "$SCRIPT_DIR/resources/views/admin/roles/"* "$PANEL_PATH/resources/views/admin/roles/"
 cp "$SCRIPT_DIR/resources/views/admin/activity/index.blade.php" "$PANEL_PATH/resources/views/admin/activity/index.blade.php"
 
+# Copy auto-update script
+chmod +x "$SCRIPT_DIR/pap-update.sh"
+cp "$SCRIPT_DIR/pap-update.sh" "$PANEL_PATH/pap-update.sh"
+chmod +x "$PANEL_PATH/pap-update.sh"
+
 # Validate added PHP files
 for file in "$PANEL_PATH/app/Models/AdminRole.php" \
             "$PANEL_PATH/app/Models/AdminRolePermission.php" \
@@ -491,6 +496,45 @@ if [ "$(id -u)" -eq 0 ]; then
     echo ""
 fi
 
+echo -e "${YELLOW}Step 13: Configuring auto-updater...${NC}"
+
+# Save repo path and auto-update toggle to .env (idempotent)
+if [ ! -f "$PANEL_PATH/.env" ]; then
+    echo -e "${RED}Warning: .env file not found, skipping auto-updater setup.${NC}"
+else
+    # PAP_REPO_PATH — only set if not already present
+    if ! grep -q "^PAP_REPO_PATH=" "$PANEL_PATH/.env"; then
+        echo "" >> "$PANEL_PATH/.env"
+        echo "# Pterodactyl Admin Permissions addon repo path (for auto-updates)" >> "$PANEL_PATH/.env"
+        echo "PAP_REPO_PATH=$SCRIPT_DIR" >> "$PANEL_PATH/.env"
+        echo -e "${GREEN}Set PAP_REPO_PATH in .env${NC}"
+    else
+        echo -e "${GREEN}PAP_REPO_PATH already set in .env${NC}"
+    fi
+
+    # PAP_AUTO_UPDATE — only set if not already present
+    if ! grep -q "^PAP_AUTO_UPDATE=" "$PANEL_PATH/.env"; then
+        echo "" >> "$PANEL_PATH/.env"
+        echo "# Enable/disable PAP auto-updates (true|false, default: true)" >> "$PANEL_PATH/.env"
+        echo "PAP_AUTO_UPDATE=true" >> "$PANEL_PATH/.env"
+        echo -e "${GREEN}Set PAP_AUTO_UPDATE=true in .env${NC}"
+    else
+        echo -e "${GREEN}PAP_AUTO_UPDATE already set in .env${NC}"
+    fi
+
+    # Install cron job (every minute, idempotent)
+    CRON_LINE="* * * * * $PANEL_PATH/pap-update.sh >> /dev/null 2>&1"
+    CRON_MARKER="# PAP auto-update"
+
+    if crontab -l 2>/dev/null | grep -qF "$CRON_MARKER"; then
+        echo -e "${GREEN}Cron job already installed.${NC}"
+    else
+        (crontab -l 2>/dev/null; echo "$CRON_LINE  $CRON_MARKER") | crontab -
+        echo -e "${GREEN}Cron job installed (every minute).${NC}"
+    fi
+fi
+echo ""
+
 echo "====================================================="
 echo -e "${GREEN}Installation completed successfully!${NC}"
 echo ""
@@ -498,6 +542,12 @@ echo "Notes:"
 echo "  - Added dynamic sidebar link without modifying blade layouts."
 echo "  - Ensured all patched files have valid PHP syntax."
 echo "  - Restored proper owner/permissions on cache and storage directories."
+echo ""
+echo "Auto-updater:"
+echo "  - PAP_AUTO_UPDATE=true  (set to false in .env to disable)"
+echo "  - PAP_REPO_PATH=$SCRIPT_DIR"
+echo "  - Cron runs every minute, checks for new commits, and applies them."
+echo "  - Run manually: bash $PANEL_PATH/pap-update.sh"
 echo ""
 echo "Next steps:"
 echo "  1. Log in to your Pterodactyl admin area."

@@ -235,13 +235,34 @@ rm -f "$PANEL_PATH/routes/admin-activity.php"
 rm -rf "$PANEL_PATH/resources/views/admin/roles"
 rm -rf "$PANEL_PATH/resources/views/admin/activity"
 
+# Remove auto-updater
+rm -f "$PANEL_PATH/pap-update.sh"
+
 # Remove copied migrations
 rm -f "$PANEL_PATH/database/migrations/"*_create_admin_roles_table.php
 
 echo -e "${GREEN}Addon files removed.${NC}"
 echo ""
 
-echo -e "${YELLOW}Step 6: Rebuilding final clean caches...${NC}"
+echo -e "${YELLOW}Step 6: Removing auto-updater cron job and env vars...${NC}"
+
+# Remove cron entry
+if crontab -l 2>/dev/null | grep -qF "# PAP auto-update"; then
+    crontab -l 2>/dev/null | grep -vF "# PAP auto-update" | crontab -
+    echo -e "${GREEN}Removed PAP cron job.${NC}"
+fi
+
+# Remove env vars from .env
+if [ -f "$PANEL_PATH/.env" ]; then
+    sed -i '/^PAP_REPO_PATH=/d' "$PANEL_PATH/.env"
+    sed -i '/^PAP_AUTO_UPDATE=/d' "$PANEL_PATH/.env"
+    sed -i '/^# Pterodactyl Admin Permissions addon repo path/d' "$PANEL_PATH/.env"
+    sed -i '/^# Enable\/disable PAP auto-updates/d' "$PANEL_PATH/.env"
+    echo -e "${GREEN}Removed PAP env vars from .env.${NC}"
+fi
+echo ""
+
+echo -e "${YELLOW}Step 7: Rebuilding final clean caches...${NC}"
 run_artisan "config:cache"
 run_artisan "route:cache"
 run_artisan "view:cache"
