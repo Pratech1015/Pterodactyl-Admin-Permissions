@@ -110,6 +110,10 @@ return [
             'client.settings.reinstall' => 'Reinstall servers (main panel)',
         ],
 
+        'activity' => [
+            'admin.activity.view' => 'View activity logs',
+        ],
+
         'roles' => [
             'admin.roles.view' => 'View admin roles',
             'admin.roles.create' => 'Create admin roles',
@@ -132,6 +136,7 @@ return [
 
     'fallback_routes' => [
         'admin.roles.index',
+        'admin.activity.log',
         'admin.servers',
         'admin.users',
         'admin.nodes',
@@ -302,5 +307,8 @@ return [
         'admin.roles.delete' => 'admin.roles.delete',
         'admin.roles.assign' => 'admin.roles.assign',
         'admin.roles.remove' => 'admin.roles.assign',
+
+        // Activity Log
+        'admin.activity.log' => 'admin.activity.view',
     ],
 ];

@@ -82,6 +82,7 @@ mkdir -p "$PANEL_PATH/app/Services/Servers"
 mkdir -p "$PANEL_PATH/config"
 mkdir -p "$PANEL_PATH/routes"
 mkdir -p "$PANEL_PATH/resources/views/admin/roles"
+mkdir -p "$PANEL_PATH/resources/views/admin/activity"
 
 # Copy files
 cp "$SCRIPT_DIR/app/Models/AdminRole.php" "$PANEL_PATH/app/Models/"
@@ -96,6 +97,7 @@ cp "$SCRIPT_DIR/app/Http/Requests/Admin/AdminFormRequest.php" "$PANEL_PATH/app/H
 cp "$SCRIPT_DIR/app/Http/Middleware/InjectSidebarMiddleware.php" "$PANEL_PATH/app/Http/Middleware/"
 cp "$SCRIPT_DIR/app/Http/Middleware/Api/Client/Server/ExtendedAuthenticateServerAccess.php" "$PANEL_PATH/app/Http/Middleware/Api/Client/Server/"
 cp "$SCRIPT_DIR/app/Http/Controllers/Admin/AdminRoleController.php" "$PANEL_PATH/app/Http/Controllers/Admin/"
+cp "$SCRIPT_DIR/app/Http/Controllers/Admin/ActivityLogController.php" "$PANEL_PATH/app/Http/Controllers/Admin/"
 cp "$SCRIPT_DIR/app/Http/Controllers/Api/Client/ExtendedClientController.php" "$PANEL_PATH/app/Http/Controllers/Api/Client/"
 cp "$SCRIPT_DIR/app/Policies/ExtendedServerPolicy.php" "$PANEL_PATH/app/Policies/"
 cp "$SCRIPT_DIR/app/Services/Servers/ExtendedGetUserPermissionsService.php" "$PANEL_PATH/app/Services/Servers/"
@@ -103,7 +105,9 @@ cp "$SCRIPT_DIR/app/Services/Servers/ImplicitSubuserService.php" "$PANEL_PATH/ap
 cp "$SCRIPT_DIR/app/Providers/AdminPermissionsServiceProvider.php" "$PANEL_PATH/app/Providers/"
 cp "$SCRIPT_DIR/config/permissions.php" "$PANEL_PATH/config/permissions.php"
 cp "$SCRIPT_DIR/routes/admin.php" "$PANEL_PATH/routes/admin-roles.php"
+cp "$SCRIPT_DIR/routes/admin-activity.php" "$PANEL_PATH/routes/admin-activity.php"
 cp -r "$SCRIPT_DIR/resources/views/admin/roles/"* "$PANEL_PATH/resources/views/admin/roles/"
+cp "$SCRIPT_DIR/resources/views/admin/activity/index.blade.php" "$PANEL_PATH/resources/views/admin/activity/index.blade.php"
 
 # Validate added PHP files
 for file in "$PANEL_PATH/app/Models/AdminRole.php" \
@@ -116,13 +120,15 @@ for file in "$PANEL_PATH/app/Models/AdminRole.php" \
             "$PANEL_PATH/app/Http/Middleware/InjectSidebarMiddleware.php" \
             "$PANEL_PATH/app/Http/Middleware/Api/Client/Server/ExtendedAuthenticateServerAccess.php" \
             "$PANEL_PATH/app/Http/Controllers/Admin/AdminRoleController.php" \
+            "$PANEL_PATH/app/Http/Controllers/Admin/ActivityLogController.php" \
             "$PANEL_PATH/app/Http/Controllers/Api/Client/ExtendedClientController.php" \
             "$PANEL_PATH/app/Policies/ExtendedServerPolicy.php" \
             "$PANEL_PATH/app/Services/Servers/ExtendedGetUserPermissionsService.php" \
             "$PANEL_PATH/app/Services/Servers/ImplicitSubuserService.php" \
             "$PANEL_PATH/app/Providers/AdminPermissionsServiceProvider.php" \
             "$PANEL_PATH/config/permissions.php" \
-            "$PANEL_PATH/routes/admin-roles.php"; do
+            "$PANEL_PATH/routes/admin-roles.php" \
+            "$PANEL_PATH/routes/admin-activity.php"; do
     if [ -f "$file" ]; then
         if ! validate_php_file "$file"; then
             echo -e "${RED}Installation aborted due to a syntax error in copied files.${NC}"
@@ -362,6 +368,57 @@ use Pterodactyl\\\\Models\\\\Traits\\\\HasAdminRoles;" "$USER_MODEL"
 else
     echo -e "${RED}Error: User model not found at $USER_MODEL.${NC}"
     exit 1
+fi
+echo ""
+
+echo -e "${YELLOW}Step 9.5: Installing activity-logging admin controllers...${NC}"
+
+# These controllers are identical to the vanilla Pterodactyl ones except with
+# Activity::event() calls added after each write action.
+declare -A ACTIVITY_CONTROLLERS=(
+    ["app/Http/Controllers/Admin/ServersController.php"]="app/Http/Controllers/Admin/ServersController.php"
+    ["app/Http/Controllers/Admin/Servers/CreateServerController.php"]="app/Http/Controllers/Admin/Servers/CreateServerController.php"
+    ["app/Http/Controllers/Admin/Servers/ServerTransferController.php"]="app/Http/Controllers/Admin/Servers/ServerTransferController.php"
+    ["app/Http/Controllers/Admin/UserController.php"]="app/Http/Controllers/Admin/UserController.php"
+    ["app/Http/Controllers/Admin/NodesController.php"]="app/Http/Controllers/Admin/NodesController.php"
+    ["app/Http/Controllers/Admin/LocationController.php"]="app/Http/Controllers/Admin/LocationController.php"
+    ["app/Http/Controllers/Admin/DatabaseController.php"]="app/Http/Controllers/Admin/DatabaseController.php"
+    ["app/Http/Controllers/Admin/MountController.php"]="app/Http/Controllers/Admin/MountController.php"
+    ["app/Http/Controllers/Admin/Nests/NestController.php"]="app/Http/Controllers/Admin/Nests/NestController.php"
+    ["app/Http/Controllers/Admin/Nests/EggController.php"]="app/Http/Controllers/Admin/Nests/EggController.php"
+    ["app/Http/Controllers/Admin/ApiController.php"]="app/Http/Controllers/Admin/ApiController.php"
+    ["app/Http/Controllers/Admin/Settings/IndexController.php"]="app/Http/Controllers/Admin/Settings/IndexController.php"
+    ["app/Http/Controllers/Admin/Settings/MailController.php"]="app/Http/Controllers/Admin/Settings/MailController.php"
+)
+
+CONTROLLERS_OK=1
+for name in "${!ACTIVITY_CONTROLLERS[@]}"; do
+    source_file="$SCRIPT_DIR/${ACTIVITY_CONTROLLERS[$name]}"
+    target="$PANEL_PATH/${ACTIVITY_CONTROLLERS[$name]}"
+
+    if [ ! -f "$source_file" ]; then
+        echo -e "${RED}Warning: $source_file not found, skipping.${NC}"
+        continue
+    fi
+
+    if [ -f "$target" ]; then
+        create_backup "$target"
+    fi
+
+    mkdir -p "$(dirname "$target")"
+    cp "$source_file" "$target"
+
+    if ! validate_php_file "$target"; then
+        echo -e "${RED}Failed to install $(basename "$target") safely.${NC}"
+        CONTROLLERS_OK=0
+        continue
+    fi
+
+    echo -e "${GREEN}Installed ${ACTIVITY_CONTROLLERS[$name]}${NC}"
+done
+
+if [ "$CONTROLLERS_OK" -ne 1 ]; then
+    echo -e "${YELLOW}Warning: Some activity-logging controllers had issues.${NC}"
 fi
 echo ""
 

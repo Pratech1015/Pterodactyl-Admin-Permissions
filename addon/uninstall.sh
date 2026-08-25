@@ -111,6 +111,29 @@ for rel in \
     fi
 done
 
+echo -e "${YELLOW}Restoring original admin controllers (activity logging removed)...${NC}"
+for rel in \
+    "app/Http/Controllers/Admin/ServersController.php" \
+    "app/Http/Controllers/Admin/Servers/CreateServerController.php" \
+    "app/Http/Controllers/Admin/Servers/ServerTransferController.php" \
+    "app/Http/Controllers/Admin/UserController.php" \
+    "app/Http/Controllers/Admin/NodesController.php" \
+    "app/Http/Controllers/Admin/LocationController.php" \
+    "app/Http/Controllers/Admin/DatabaseController.php" \
+    "app/Http/Controllers/Admin/MountController.php" \
+    "app/Http/Controllers/Admin/Nests/NestController.php" \
+    "app/Http/Controllers/Admin/Nests/EggController.php" \
+    "app/Http/Controllers/Admin/ApiController.php" \
+    "app/Http/Controllers/Admin/Settings/IndexController.php" \
+    "app/Http/Controllers/Admin/Settings/MailController.php"; do
+    file="$PANEL_PATH/$rel"
+    if [ -f "${file}.bak" ]; then
+        cp "${file}.bak" "$file"
+        rm "${file}.bak"
+        echo -e "${GREEN}Restored $rel${NC}"
+    fi
+done
+
 echo -e "${YELLOW}Restoring original client SPA assets...${NC}"
 for file in "$PANEL_PATH"/public/assets/*.js.bak; do
     if [ -f "$file" ]; then
@@ -191,6 +214,7 @@ rm -f "$PANEL_PATH/app/Http/Middleware/AdminPermissionMiddleware.php"
 rm -f "$PANEL_PATH/app/Http/Middleware/InjectSidebarMiddleware.php"
 rm -f "$PANEL_PATH/app/Http/Middleware/Api/Client/Server/ExtendedAuthenticateServerAccess.php"
 rm -f "$PANEL_PATH/app/Http/Controllers/Admin/AdminRoleController.php"
+rm -f "$PANEL_PATH/app/Http/Controllers/Admin/ActivityLogController.php"
 rm -f "$PANEL_PATH/app/Http/Controllers/Api/Client/ExtendedClientController.php"
 rm -f "$PANEL_PATH/app/Policies/ExtendedServerPolicy.php"
 rm -f "$PANEL_PATH/app/Services/Servers/ExtendedGetUserPermissionsService.php"
@@ -198,7 +222,9 @@ rm -f "$PANEL_PATH/app/Services/Servers/ImplicitSubuserService.php"
 rm -f "$PANEL_PATH/app/Providers/AdminPermissionsServiceProvider.php"
 rm -f "$PANEL_PATH/config/permissions.php"
 rm -f "$PANEL_PATH/routes/admin-roles.php"
+rm -f "$PANEL_PATH/routes/admin-activity.php"
 rm -rf "$PANEL_PATH/resources/views/admin/roles"
+rm -rf "$PANEL_PATH/resources/views/admin/activity"
 
 # Remove copied migrations
 rm -f "$PANEL_PATH/database/migrations/"*_create_admin_roles_table.php

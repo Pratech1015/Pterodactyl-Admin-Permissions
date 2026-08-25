@@ -90,6 +90,7 @@ class InjectSidebarMiddleware
             '/admin/mounts' => 'admin.mounts.view',
             '/admin/nests' => 'admin.nests.view',
             '/admin/roles' => 'admin.roles.view',
+            '/admin/activity' => 'admin.activity.view',
         ];
 
         $hidden = [];
@@ -156,11 +157,17 @@ class InjectSidebarMiddleware
     protected function addRolesSidebarItem(string $content, Request $request): string
     {
         $rolesActive = str_starts_with($request->route()?->getName() ?? '', 'admin.roles') ? 'active' : '';
+        $activityActive = str_starts_with($request->route()?->getName() ?? '', 'admin.activity') ? 'active' : '';
 
         $sidebarItem = '
                         <li class="' . $rolesActive . '">
                             <a href="' . route('admin.roles.index') . '">
                                 <i class="fa fa-shield"></i> <span>Roles</span>
+                            </a>
+                        </li>
+                        <li class="' . $activityActive . '">
+                            <a href="' . route('admin.activity.log') . '">
+                                <i class="fa fa-list"></i> <span>Activity Log</span>
                             </a>
                         </li>';
 
