@@ -104,6 +104,7 @@ cp "$SCRIPT_DIR/app/Services/Servers/ExtendedGetUserPermissionsService.php" "$PA
 cp "$SCRIPT_DIR/app/Services/Servers/ImplicitSubuserService.php" "$PANEL_PATH/app/Services/Servers/"
 cp "$SCRIPT_DIR/app/Providers/AdminPermissionsServiceProvider.php" "$PANEL_PATH/app/Providers/"
 cp "$SCRIPT_DIR/config/permissions.php" "$PANEL_PATH/config/permissions.php"
+cp "$SCRIPT_DIR/config/admin-logs.php" "$PANEL_PATH/config/admin-logs.php"
 cp "$SCRIPT_DIR/routes/admin.php" "$PANEL_PATH/routes/admin-roles.php"
 cp "$SCRIPT_DIR/routes/admin-activity.php" "$PANEL_PATH/routes/admin-activity.php"
 cp -r "$SCRIPT_DIR/resources/views/admin/roles/"* "$PANEL_PATH/resources/views/admin/roles/"
@@ -127,6 +128,7 @@ for file in "$PANEL_PATH/app/Models/AdminRole.php" \
             "$PANEL_PATH/app/Services/Servers/ImplicitSubuserService.php" \
             "$PANEL_PATH/app/Providers/AdminPermissionsServiceProvider.php" \
             "$PANEL_PATH/config/permissions.php" \
+            "$PANEL_PATH/config/admin-logs.php" \
             "$PANEL_PATH/routes/admin-roles.php" \
             "$PANEL_PATH/routes/admin-activity.php"; do
     if [ -f "$file" ]; then
@@ -419,6 +421,34 @@ done
 
 if [ "$CONTROLLERS_OK" -ne 1 ]; then
     echo -e "${YELLOW}Warning: Some activity-logging controllers had issues.${NC}"
+fi
+echo ""
+
+echo -e "${YELLOW}Step 9.6: Patching ActivityLogService for admin-logs toggle...${NC}"
+
+ACTIVITY_LOG_SERVICE="$PANEL_PATH/app/Services/Activity/ActivityLogService.php"
+if [ -f "$ACTIVITY_LOG_SERVICE" ]; then
+    create_backup "$ACTIVITY_LOG_SERVICE"
+
+    # If the admin-logs check is not yet present, inject it before the try block in log()
+    if ! grep -q "admin-logs.enabled" "$ACTIVITY_LOG_SERVICE"; then
+        sed -i '/try {/i\
+        if (str_starts_with((string) $activity->event, '\''admin:'\'') \&\& !config('\''admin-logs.enabled'\'', true)) {\
+            $this->reset();\
+            return $activity;\
+        }\
+' "$ACTIVITY_LOG_SERVICE"
+
+        if ! validate_php_file "$ACTIVITY_LOG_SERVICE"; then
+            echo -e "${RED}Failed to patch ActivityLogService safely. Restoring.${NC}"
+            exit 1
+        fi
+        echo -e "${GREEN}ActivityLogService patched with admin-logs toggle.${NC}"
+    else
+        echo -e "${GREEN}ActivityLogService already patched with admin-logs toggle.${NC}"
+    fi
+else
+    echo -e "${YELLOW}Warning: ActivityLogService.php not found, skipping patch.${NC}"
 fi
 echo ""
 

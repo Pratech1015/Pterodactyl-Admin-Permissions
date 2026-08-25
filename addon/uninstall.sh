@@ -111,6 +111,14 @@ for rel in \
     fi
 done
 
+echo -e "${YELLOW}Restoring original ActivityLogService...${NC}"
+ACTIVITY_LOG_SERVICE="$PANEL_PATH/app/Services/Activity/ActivityLogService.php"
+if [ -f "${ACTIVITY_LOG_SERVICE}.bak" ]; then
+    cp "${ACTIVITY_LOG_SERVICE}.bak" "$ACTIVITY_LOG_SERVICE"
+    rm "${ACTIVITY_LOG_SERVICE}.bak"
+    echo -e "${GREEN}Restored original ActivityLogService from backup.${NC}"
+fi
+
 echo -e "${YELLOW}Restoring original admin controllers (activity logging removed)...${NC}"
 for rel in \
     "app/Http/Controllers/Admin/ServersController.php" \
@@ -221,6 +229,7 @@ rm -f "$PANEL_PATH/app/Services/Servers/ExtendedGetUserPermissionsService.php"
 rm -f "$PANEL_PATH/app/Services/Servers/ImplicitSubuserService.php"
 rm -f "$PANEL_PATH/app/Providers/AdminPermissionsServiceProvider.php"
 rm -f "$PANEL_PATH/config/permissions.php"
+rm -f "$PANEL_PATH/config/admin-logs.php"
 rm -f "$PANEL_PATH/routes/admin-roles.php"
 rm -f "$PANEL_PATH/routes/admin-activity.php"
 rm -rf "$PANEL_PATH/resources/views/admin/roles"
